@@ -250,6 +250,8 @@
 (function () {
   if (window.__moonglow) return; window.__moonglow = true;
   var INK = '233,228,216';
+  // Paste MoonDebug into the browser console to see how the moon was drawn here.
+  window.MoonDebug = window.MoonDebug || { version: '2026-12-02c' };
   var SCALE = 1.9; // canvas size relative to the moon, so the glow has room to fade out
   function wave(t, s) { return Math.sin(t * 0.31 + s) * 0.55 + Math.sin(t * 0.173 + s * 2.1) * 0.3 + Math.sin(t * 0.071 + s * 3.7) * 0.15; }
 
@@ -295,7 +297,7 @@
         var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
         var px = g.getImageData(0, 0, im.width, im.height).data, n = im.width * im.height, v = new Float32Array(n);
         for (var i = 0; i < n; i++) v[i] = px[i * 4] / 255;
-        TEX = { w: im.width, h: im.height, v: v };
+        TEX = { w: im.width, h: im.height, v: v }; window.MoonDebug.tex = { from: 'canvas', w: im.width, h: im.height, sample: [v[0], v[im.width * (im.height >> 1) + (im.width >> 1)]] };
         document.querySelectorAll('canvas.hm-moonglow').forEach(function (cv) { cv.__moonKey = null; });
         if (window.MoonFace) window.MoonFace.cache = {};
       } catch (e) { /* a blocked image: keep the plain moon */ }
@@ -307,7 +309,7 @@
       window.MoonPixels.png(base + '/assets/moon/near-side.png', here ? {} : { mode: 'cors' }).then(function (m) {
         var v = new Float32Array(m.w * m.h);
         for (var i = 0; i < v.length; i++) v[i] = m.px[i * m.ch] / 255;
-        TEX = { w: m.w, h: m.h, v: v };
+        TEX = { w: m.w, h: m.h, v: v }; window.MoonDebug.tex = { from: 'png', w: m.w, h: m.h, sample: [v[0], v[m.w * (m.h >> 1) + (m.w >> 1)]] };
         document.querySelectorAll('canvas.hm-moonglow').forEach(function (cv) { cv.__moonKey = null; });
         if (window.MoonFace) window.MoonFace.cache = {};
       }).catch(function () { /* keep the plain moon */ });
@@ -339,7 +341,7 @@
     var cvs = document.createElement('canvas'); cvs.width = cvs.height = W;
     var c = cvs.getContext('2d'), img = c.createImageData(W, W), d = img.data;
     var e = 2 * Math.PI * f, sx = Math.sin(e), sz = -Math.cos(e);
-    var ink = INK.split(',').map(Number);
+    var ink = INK.split(',').map(Number); var badLum = 0;
     var y0 = Math.max(0, Math.floor(cy - R - 1)), y1 = Math.min(W, Math.ceil(cy + R + 1));
     var x0 = Math.max(0, Math.floor(cx - R - 1)), x1 = Math.min(W, Math.ceil(cx + R + 1));
     for (var y = y0; y < y1; y++) {
@@ -359,7 +361,7 @@
           var rim = Math.sqrt(rr), fx = Math.max(0, (rim - 0.72) / 0.28), keep = 1 - fx * fx * fx;   // the surface fades to plain light at the edge: most of it in the outer 10%, eased in from further inside so there is no line
           var sun = tt * tt * (3 - 2 * tt), gw = Math.min(1, Math.max(0, (dot + 0.05) / 0.45)); gw = sun * gw * gw * (3 - 2 * gw); keep = 1 - (1 - keep) * gw;   // the fade and the brightening belong to the lit side only, and taper off well before the shadow so the cusps meet it softly
           var k = 1 - keep * (1 - albedo(nx * tc - ny * ts, nx * ts + ny * tc, nz)), lum = sun * (0.71 + 0.29 * k) + (1 - sun) * (0.015 + 0.03 * k);
-          if (!(lum >= 0 && lum <= 1)) lum = sun * 0.85;   // never a black face, whatever the map or the browser returns
+          if (!(lum >= 0 && lum <= 1)) { lum = sun * 0.85; badLum++; }   // never a black face, whatever the map or the browser returns
           d[o] = ink[0] * lum + 24 * (1 - lum); d[o + 1] = ink[1] * lum + 25 * (1 - lum); d[o + 2] = ink[2] * lum + 28 * (1 - lum);
           // Brighter toward the lit edge: the fade zone warms up to near white, so the face runs smoothly into the glow.
           var hot = (1 - keep) * 0.75;
@@ -370,6 +372,10 @@
         if (a <= 0) continue;
         d[o] = ink[0]; d[o + 1] = ink[1]; d[o + 2] = ink[2]; d[o + 3] = Math.round(a * 255);
       }
+    }
+    if (real) {   // what the face came out as, for window.MoonDebug
+      var o2 = (Math.round(cy) * W + Math.round(cx - R * 0.6)) * 4, o3 = (Math.round(cy) * W + Math.round(cx + R * 0.6)) * 4;
+      window.MoonDebug.face = { W: W, R: Math.round(R), f: +f.toFixed(4), tilt: tilt, left: [d[o2], d[o2 + 1], d[o2 + 2], d[o2 + 3]], right: [d[o3], d[o3 + 1], d[o3 + 2], d[o3 + 3]], badLum: badLum };
     }
     c.putImageData(img, 0, 0);
     return cvs;
