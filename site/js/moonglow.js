@@ -90,6 +90,7 @@
     var x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0, w = TEX.w, a = TEX.v;
     var x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(TEX.h - 1, y0 + 1);
     var k = (a[y0 * w + x0] * (1 - fx) + a[y0 * w + x1] * fx) * (1 - fy) + (a[y1 * w + x0] * (1 - fx) + a[y1 * w + x1] * fx) * fy;
+    if (!(k >= 0 && k <= 1)) return 0.5;   // a bad or scrambled map: never let it blacken the face
     return Math.min(1, Math.max(0, (k - 0.22) / 0.58));   // stretch the map's gray range to full
   }
 
@@ -179,18 +180,24 @@
         // Sun hits it there, fading to dark across the terminator. Near the poles the sunlight only
         // grazes, so the lit edge fades out before it gets there: the shadow side meets the edge in
         // one smooth curve, with no thin horns running along the rim.
-        var lit = shade(W, cx, cy, R, f, real, tilt);
+        // Each step is guarded: if one fails in some browser, the moon still draws (the plain face at worst).
+        var plain = shade(W, cx, cy, R, f, false), lit = plain;
+        if (real) { try { lit = shade(W, cx, cy, R, f, true, tilt); } catch (e) { lit = plain; if (window.console) console.error('Moon: real surface failed, plain moon instead', e); } }
         // The glow comes from the sunlit part only, never the earthshine: a mask of the plain lit face.
-        var glowSrc = real ? shade(W, cx, cy, R, f, false) : lit;
+        var glowSrc = plain;
 
         // Rule 1 + 2: glow made from the lit face itself, blurred at three radii.
-        var layers = [[160, 0.4], [70, 0.2], [34, 0.12]];
-        var paintLit = function (c) { c.drawImage(glowSrc, 0, 0); };
-        for (var i = 0; i < layers.length; i++) blurDraw(ctx, W, W, Math.max(1, Math.round(W / layers[i][0])), layers[i][1] * strength, 'lighter', paintLit);
+        try {
+          var layers = [[160, 0.4], [70, 0.2], [34, 0.12]];
+          var paintLit = function (c) { c.drawImage(glowSrc, 0, 0); };
+          for (var i = 0; i < layers.length; i++) blurDraw(ctx, W, W, Math.max(1, Math.round(W / layers[i][0])), layers[i][1] * strength, 'lighter', paintLit);
+        } catch (e) { if (window.console) console.error('Moon: glow failed', e); }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowColor = 'transparent';
 
         // The moon: the shadow disc, then the lit face on top.
         ctx.fillStyle = '#24262A'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-        ctx.drawImage(lit, 0, 0);
+        try { ctx.drawImage(lit, 0, 0); } catch (e) { ctx.drawImage(plain, 0, 0); if (window.console) console.error('Moon: face failed', e); }
       })(st.getContext('2d'));
     }
     ctx.drawImage(st, 0, 0);
