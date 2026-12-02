@@ -7,6 +7,7 @@ import { bls12_381 as bls } from '@noble/curves/bls12-381.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { toMoon, formatMoonmark } from './moon.js';
+import { signedFetch } from './signed.js';
 
 export const RECEIPT_V1 = 'moonmark-receipt/1';
 export const RECEIPT_V2 = 'moonmark-receipt/2';
@@ -101,16 +102,30 @@ export async function fingerprint(data: ArrayBuffer | ArrayBufferView | Blob | s
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Moon's public keys, active and retired. Cache them and you never need the network again. */
-export async function fetchKeys(url = KEYS_URL): Promise<KeySet> {
-  const r = await fetch(url);
+let keyCache: { at: number; keys: KeySet } | null = null;
+
+/**
+ * Moon's public keys, active and retired. Cache them and you never need the network again.
+ * The list is fetched as a signed answer and checked against the keys pinned in this package,
+ * so a forged HTTPS certificate can't slip in a fake key. Pass a URL (or unsigned: true) to fetch
+ * a plain, unsigned list instead.
+ */
+export async function fetchKeys(url?: string, opts: { unsigned?: boolean } = {}): Promise<KeySet> {
+  if (url === undefined && !opts.unsigned) {
+    if (keyCache && Date.now() - keyCache.at < 600_000) return keyCache.keys;
+    const b = await signedFetch<{ keys: { key_id: string; public_key: string }[] }>('/v1/keys');
+    const keys = Object.fromEntries(b.keys.map((k) => [k.key_id, k.public_key]));
+    keyCache = { at: Date.now(), keys };
+    return keys;
+  }
+  const r = await fetch(url ?? KEYS_URL);
   if (!r.ok) throw new Error(`Could not fetch Moon keys (${r.status})`);
   const b = (await r.json()) as { keys: { key_id: string; public_key: string }[] };
   return Object.fromEntries(b.keys.map((k) => [k.key_id, k.public_key]));
 }
 
 export interface VerifyOptions {
-  /** Known keys. Leave out to fetch them from Moon. */
+  /** Known keys. Leave out to fetch them from Moon (as a signed answer, checked against the pinned keys). */
   keys?: KeySet;
   /** Also check the receipt is for this content (its fingerprint, or the bytes themselves). */
   content?: ArrayBuffer | ArrayBufferView | Blob | string;

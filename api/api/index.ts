@@ -3,6 +3,7 @@
 import { nwsWeather } from '../src/field.js';
 import { kmsFromEnv } from '../src/kms.js';
 import { FIRST_KEYS } from '../src/first-keys.js';
+import { ENDORSEMENTS } from '../src/endorsements.js';
 import { handle } from '../src/index.js';
 import { memoryLimiter, upstashLimiter } from '../src/ratelimit.js';
 import { Signer, PqSigner, loadPrivateKey } from '../src/receipt.js';
@@ -112,6 +113,7 @@ const route = (req: Request) => {
     FREE_LIMITS: { per_min: FREE_PER_MIN, sign_per_day: FREE_SIGN_PER_DAY, req_per_day: FREE_REQ_PER_DAY },
     SIGNER,
     RETIRED_KEYS,
+    ENDORSEMENTS,
     BEACON,
     TIDES,
     REGISTRY,

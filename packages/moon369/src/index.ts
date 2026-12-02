@@ -63,3 +63,4 @@ export function moonPhase(m?: Moment): { phase: number; illumination: number; na
 }
 
 export { receiptLeaf, verifyInclusion, verifyTide, tideBytes, merkleRoot, auditTideline, type Tide, type AuditTide, type AuditReport } from './tideline.js';
+export { signedFetch, checkSignedResponse, trustedKeys, PINNED_KEYS, API_BASE, RESPONSE_V1, ENDORSEMENT_V1, type SignedResponse, type SignedCheck, type KeyEndorsement, type CheckOptions } from './signed.js';

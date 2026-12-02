@@ -62,11 +62,23 @@ const result = await verify(receipt, { keys, content: file });
 await fingerprint(file);  // SHA-256 hex of a Blob, bytes or text: the only thing you send Moon
 ```
 
-With `keys` passed in, verification is fully offline. Without them, `verify` fetches Moon's public keys once.
+With `keys` passed in, verification is fully offline. Without them, `verify` fetches Moon's public keys once, as a signed answer checked against the keys pinned in this package.
 
 Every receipt also carries the latest round of [drand](https://drand.love) quicknet, public randomness from the League of Entropy that no one can know in advance. `verify` checks it against drand's public key and returns `not_before`: the earliest moment the receipt could have been signed.
 
 Receipts are hybrid: signed with Ed25519 and with ML-DSA, NIST's post-quantum standard (ML-DSA-65 in v3 receipts, ML-DSA-87 in v4, the parameter set NSA's CNSA 2.0 requires). `verify` checks both and returns `post_quantum: true`. Every receipt version Moon has issued stays verifiable.
+
+## Signed responses
+
+Every JSON answer from Moon's API can come back signed with Moon's own keys (Ed25519 + ML-DSA), bound to your exact request and the time. `signedFetch` asks for one and accepts it only if it checks out against the keys pinned in this package, so a forged HTTPS certificate or a tampered proxy can't fake an answer:
+
+```js
+import { signedFetch } from 'moon369';
+
+const result = await signedFetch('/v1/verify', { body: { receipt } });   // throws unless Moon signed it
+```
+
+When Moon changes keys, the old keys sign an endorsement of the new ones, and pinned clients follow it. `checkSignedResponse` checks a saved signed answer offline.
 
 ## The standard
 
