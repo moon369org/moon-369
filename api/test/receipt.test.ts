@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateKeyPairSync, createHash } from 'node:crypto';
 import { handle } from '../src/index';
-import { Signer, verifyReceipt, signedBytes, keyIdOf, loadPrivateKey } from '../src/receipt';
+import { Signer, verifyReceipt, signedBytes, keyIdOf, loadPrivateKey , LocalEd25519 } from '../src/receipt';
 
 const { privateKey } = generateKeyPairSync('ed25519');
 const pem = privateKey.export({ format: 'pem', type: 'pkcs8' }).toString();
@@ -16,7 +16,7 @@ const get = (p: string, e: object = env) => handle(new Request('https://api.moon
 describe('signed Moonmarks', () => {
   it('loads PEM and base64 DER keys to the same key id', () => {
     expect(new Signer(loadPrivateKey(der)).keyId).toBe(signer.keyId);
-    expect(signer.keyId).toBe(keyIdOf(signer.pub));
+    expect(signer.keyId).toBe(keyIdOf((signer.ed as LocalEd25519).pub));
     expect(signer.keyId).toMatch(/^[0-9a-f]{16}$/);
   });
 
@@ -50,14 +50,14 @@ describe('signed Moonmarks', () => {
   });
 
   it('catches a validly signed moonmark that does not match its unix_ns', async () => {
-    const r = signer.sign(sha, '1928.01.01 00:00:00.000000000', 1_794_599_684_712_000_000n);
+    const r = await signer.sign(sha, '1928.01.01 00:00:00.000000000', 1_794_599_684_712_000_000n);
     expect((await (await post('/v1/verify', { receipt: r })).json() as any).reason).toBe('moonmark_mismatch');
   });
 
   it('accepts retired keys for old receipts', async () => {
     const old = new Signer(loadPrivateKey(der));
-    const r = old.sign(sha, '1928.05.04 07:13:27.989285653', 0n);
-    const fixed = old.sign(sha, (await (await get('/v1/convert?unix_ns=1794599684712000000')).json() as any).moonmark, 1_794_599_684_712_000_000n);
+    const r = await old.sign(sha, '1928.05.04 07:13:27.989285653', 0n);
+    const fixed = await old.sign(sha, (await (await get('/v1/convert?unix_ns=1794599684712000000')).json() as any).moonmark, 1_794_599_684_712_000_000n);
     const { privateKey: k2 } = generateKeyPairSync('ed25519');
     const e = { SIGNER: new Signer(k2), RETIRED_KEYS: { [old.keyId]: old.info().public_key } };
     expect((await (await post('/v1/verify', { receipt: fixed }, e)).json() as any).valid).toBe(true);
@@ -73,8 +73,8 @@ describe('signed Moonmarks', () => {
     expect((await handle(new Request('https://api.moon369.org/v1/now', { method: 'POST' }), env)).status).toBe(405);
   });
 
-  it('signs exactly the documented bytes', () => {
-    const r = signer.sign(sha, '1928.05.04 07:13:27.989285653', 1n);
+  it('signs exactly the documented bytes', async () => {
+    const r = await signer.sign(sha, '1928.05.04 07:13:27.989285653', 1n);
     expect(signedBytes(r).toString()).toBe(['moonmark-receipt/1', 'sha256:' + sha, '1928.05.04 07:13:27.989285653', '1', signer.keyId].join('\n'));
   });
 });

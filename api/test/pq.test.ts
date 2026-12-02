@@ -15,8 +15,8 @@ describe('hybrid v3 receipts (Ed25519 + ML-DSA-65)', () => {
   const ns = roundTimeNs(38, CHAIN) + 1_000_000_000n;
   const mark = formatMoonmark(toMoon(ns));
 
-  it('signs with both and verifies only when both check out', () => {
-    const r = signer.sign('c'.repeat(64), mark, ns, B);
+  it('signs with both and verifies only when both check out', async () => {
+    const r = await signer.sign('c'.repeat(64), mark, ns, B);
     expect(r.receipt).toBe('moonmark-receipt/3');
     expect(r.pq!.signature!.length).toBeGreaterThan(4000);
     expect(verifyReceipt(r, keys, CHAIN)).toMatchObject({ valid: true, post_quantum: true, beacon_round: 38 });
@@ -28,13 +28,13 @@ describe('hybrid v3 receipts (Ed25519 + ML-DSA-65)', () => {
     // swapping in another post-quantum key id breaks the Ed25519 signature (the key id is signed)
     expect(verifyReceipt({ ...r, pq: { ...r.pq!, key_id: 'ffffffffffffffff' } }, keys, CHAIN).reason).toBe('bad_signature');
   });
-  it('a short-link form without the ML-DSA signature checks Ed25519 only and says so', () => {
-    const r = signer.sign('c'.repeat(64), mark, ns, B);
+  it('a short-link form without the ML-DSA signature checks Ed25519 only and says so', async () => {
+    const r = await signer.sign('c'.repeat(64), mark, ns, B);
     const { signature: _drop, ...pqNoSig } = r.pq!;
     expect(verifyReceipt({ ...r, pq: pqNoSig }, keys, CHAIN)).toMatchObject({ valid: true, post_quantum: false });
   });
-  it('works without a beacon and needs the post-quantum public key', () => {
-    const r = signer.sign('c'.repeat(64), mark, ns, null);
+  it('works without a beacon and needs the post-quantum public key', async () => {
+    const r = await signer.sign('c'.repeat(64), mark, ns, null);
     expect(r.beacon).toBeUndefined();
     expect(verifyReceipt(r, keys)).toEqual({ valid: true, post_quantum: true });
     expect(verifyReceipt(r, { [signer.keyId]: signer.info().public_key }).reason).toBe('unknown_key');

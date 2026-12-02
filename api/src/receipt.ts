@@ -71,7 +71,24 @@ export function publicKeyFromRaw(b64url: string): KeyObject {
 }
 
 /** Post-quantum signer: ML-DSA-65 (FIPS 204), from a 32-byte seed (MOON_PQ_KEY, base64). */
-export class PqSigner {
+/** One signing key: where it lives (this process or a hardware key service) is its own business. */
+export interface KeySigner {
+  readonly keyId: string;
+  info(): PublicKeyInfo;
+  /** base64url signature over the bytes. */
+  sign(bytes: Uint8Array): string | Promise<string>;
+}
+
+/** An Ed25519 key held in this process (MOON_SIGNING_KEY). */
+export class LocalEd25519 implements KeySigner {
+  readonly pub: KeyObject; readonly keyId: string;
+  constructor(private readonly priv: KeyObject) { this.pub = createPublicKey(priv); this.keyId = keyIdOf(this.pub); }
+  info(): PublicKeyInfo { return { key_id: this.keyId, alg: 'Ed25519', public_key: rawPublic(this.pub).toString('base64url'), status: 'active' }; }
+  sign(bytes: Uint8Array): string { return sign(null, bytes, this.priv).toString('base64url'); }
+}
+
+/** An ML-DSA-65 key held in this process (MOON_PQ_KEY, a 32-byte seed). */
+export class PqSigner implements KeySigner {
   readonly keyId: string; private readonly pub: Uint8Array; private readonly sec: Uint8Array;
   constructor(seed: Uint8Array) {
     if (seed.length !== 32) throw new Error('ML-DSA seed must be 32 bytes');
@@ -82,26 +99,29 @@ export class PqSigner {
   sign(msg: Uint8Array): string { return Buffer.from(ml_dsa65.sign(msg, this.sec)).toString('base64url'); }
 }
 
+/** Moon's signer: an Ed25519 key and, for v3 receipts, an ML-DSA-65 key. Either may live in a hardware key service. */
 export class Signer {
-  readonly pub: KeyObject; readonly keyId: string;
-  constructor(private readonly priv: KeyObject, readonly pq?: PqSigner) { this.pub = createPublicKey(priv); this.keyId = keyIdOf(this.pub); }
-  info(): PublicKeyInfo { return { key_id: this.keyId, alg: 'Ed25519', public_key: rawPublic(this.pub).toString('base64url'), status: 'active' }; }
-  /** Sign arbitrary bytes with every key Moon holds (used for Tideline tides). */
-  signBytes(bytes: Uint8Array): { key_id: string; signature: string; pq?: { alg: typeof PQ_ALG; key_id: string; signature: string } } {
-    return {
-      key_id: this.keyId, signature: sign(null, bytes, this.priv).toString('base64url'),
-      ...(this.pq ? { pq: { alg: PQ_ALG, key_id: this.pq.keyId, signature: this.pq.sign(bytes) } } : {}),
-    };
+  readonly keyId: string; readonly ed: KeySigner;
+  constructor(ed: KeySigner | KeyObject, readonly pq?: KeySigner) {
+    this.ed = (ed as KeySigner).sign && (ed as KeySigner).info ? (ed as KeySigner) : new LocalEd25519(ed as KeyObject);
+    this.keyId = this.ed.keyId;
   }
-  sign(sha256: string, moonmark: string, unixNs: bigint, beacon?: Beacon | null): Receipt {
+  info(): PublicKeyInfo { return this.ed.info(); }
+  /** Sign arbitrary bytes with every key Moon holds (tides, checkpoints, evidence, passes, registrations). */
+  async signBytes(bytes: Uint8Array): Promise<{ key_id: string; signature: string; pq?: { alg: typeof PQ_ALG; key_id: string; signature: string } }> {
+    const [ed, pq] = await Promise.all([this.ed.sign(bytes), this.pq ? this.pq.sign(bytes) : null]);
+    return { key_id: this.keyId, signature: ed, ...(this.pq && pq ? { pq: { alg: PQ_ALG, key_id: this.pq.keyId, signature: pq } } : {}) };
+  }
+  async sign(sha256: string, moonmark: string, unixNs: bigint, beacon?: Beacon | null): Promise<Receipt> {
     const base = { sha256, moonmark, unix_ns: unixNs.toString(), key_id: this.keyId };
     if (this.pq) {
       const body = { receipt: RECEIPT_V3, ...base, ...(beacon ? { beacon } : {}), pq: { alg: PQ_ALG, key_id: this.pq.keyId } } as Omit<Receipt, 'signature'>;
       const bytes = signedBytes(body);
-      return { ...body, pq: { ...body.pq!, signature: this.pq.sign(bytes) }, signature: sign(null, bytes, this.priv).toString('base64url') };
+      const [ed, pq] = await Promise.all([this.ed.sign(bytes), this.pq.sign(bytes)]);
+      return { ...body, pq: { ...body.pq!, signature: pq }, signature: ed };
     }
     const body = (beacon ? { receipt: RECEIPT_V2, ...base, beacon } : { receipt: RECEIPT_V1, ...base }) as Omit<Receipt, 'signature'>;
-    return { ...body, signature: sign(null, signedBytes(body), this.priv).toString('base64url') };
+    return { ...body, signature: await this.ed.sign(signedBytes(body)) };
   }
 }
 

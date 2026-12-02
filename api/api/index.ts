@@ -1,6 +1,7 @@
 // Vercel Function entry. vercel.json rewrites every path here; strip a leading /api
 // so the router always sees the public path (/v1/now, not /api/v1/now).
 import { nwsWeather } from '../src/field.js';
+import { kmsFromEnv } from '../src/kms.js';
 import { handle } from '../src/index.js';
 import { memoryLimiter, upstashLimiter } from '../src/ratelimit.js';
 import { Signer, PqSigner, loadPrivateKey } from '../src/receipt.js';
@@ -59,7 +60,11 @@ let SIGNER: Signer | undefined;
 // Post-quantum key (MOON_PQ_KEY: 32-byte ML-DSA-65 seed, base64). With it, receipts are hybrid v3 (Ed25519 + ML-DSA-65).
 let PQ: PqSigner | undefined;
 try { if (process.env.MOON_PQ_KEY) PQ = PqSigner.fromEnv(process.env.MOON_PQ_KEY); } catch { PQ = undefined; }
-try { if (process.env.MOON_SIGNING_KEY) SIGNER = new Signer(loadPrivateKey(process.env.MOON_SIGNING_KEY), PQ); } catch { SIGNER = undefined; }
+// With MOON_KMS_* set, both keys live in AWS KMS hardware and never leave it (see src/kms.ts); the env keys are not used.
+let KMS: ReturnType<typeof kmsFromEnv> = null;
+try { KMS = kmsFromEnv(process.env); } catch (e) { console.error('KMS signing is misconfigured:', (e as Error).message); KMS = null; }
+if (KMS) SIGNER = new Signer(KMS.ed, KMS.pq);
+else { try { if (process.env.MOON_SIGNING_KEY) SIGNER = new Signer(loadPrivateKey(process.env.MOON_SIGNING_KEY), PQ); } catch { SIGNER = undefined; } }
 // Retired public keys, so old receipts keep verifying: JSON {"key_id":"base64url raw key"}.
 let RETIRED_KEYS: Record<string, string> | undefined;
 try { if (process.env.MOON_RETIRED_KEYS) RETIRED_KEYS = JSON.parse(process.env.MOON_RETIRED_KEYS); } catch { RETIRED_KEYS = undefined; }

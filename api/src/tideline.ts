@@ -147,7 +147,7 @@ export async function checkpoint(store: TideStore, signer: Signer, nowNs: bigint
   const prev = (await store.checkpoints(lune)).at(-1);
   if (!leaves.length || (prev && prev.size >= leaves.length)) return null;
   const body = { lune: luneLabel(lune), lune_index: lune, size: leaves.length, root: merkleRoot(leaves), at_unix_ns: nowNs.toString() };
-  const bytes = checkpointBytes(body), sig = signer.signBytes(bytes);
+  const bytes = checkpointBytes(body), sig = await signer.signBytes(bytes);
   const cp: Checkpoint = { tideline: TIDELINE, kind: 'checkpoint', ...body, key_id: sig.key_id, signature: sig.signature, ...(sig.pq ? { pq: sig.pq as Checkpoint['pq'] } : {}), hash: sha(bytes), anchor: null };
   try { cp.anchor = await anchor({ lune: `${cp.lune} checkpoint ${cp.size}`, hash: cp.hash }); } catch { cp.anchor = null; }
   if (!cp.anchor) return null;   // only anchored checkpoints are kept: they are the point
@@ -206,7 +206,7 @@ export async function sealDue(store: TideStore, signer: Signer, nowNs: bigint, a
     const leaves = await store.leaves(next);
     const body = { lune: luneLabel(next), lune_index: next, size: leaves.length, root: merkleRoot(leaves), prev: prevHash, ends_unix_ns: luneEndNs(next).toString(), sealed_unix_ns: nowNs.toString() };
     const bytes = tideBytes(body);
-    const s = signer.signBytes(bytes);
+    const s = await signer.signBytes(bytes);
     const tide: Tide = { tideline: TIDELINE, ...body, key_id: s.key_id, signature: s.signature, ...(s.pq ? { pq: s.pq as Tide['pq'] } : {}), hash: sha(bytes), anchor: null };
     if (anchor) { try { tide.anchor = await anchor(tide); } catch { tide.anchor = null; } }
     let ots: Buffer | null = null;

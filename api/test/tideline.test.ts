@@ -9,7 +9,7 @@ import { handle, type Env } from '../src/index';
 const pq = new PqSigner(new Uint8Array(randomBytes(32)));
 const signer = new Signer(generateKeyPairSync('ed25519').privateKey, pq);
 const keys = { [signer.keyId]: signer.info().public_key, [pq.keyId]: pq.info().public_key };
-const signAt = (ns: bigint, i: number) => signer.sign(String(i % 10).repeat(64), formatMoonmark(toMoon(ns)), ns, null);
+const signAt = async (ns: bigint, i: number) => signer.sign(String(i % 10).repeat(64), formatMoonmark(toMoon(ns)), ns, null);
 
 describe('lunes', () => {
   it('labels, parses and bounds a lune', () => {
@@ -27,8 +27,8 @@ describe('the Tideline', () => {
     const store = memoryStore();
     const l0 = luneOf(1_794_682_325_000_000_000n);
     const receipts = [];
-    for (let i = 0; i < 7; i++) { const r = signAt(luneStartNs(l0) + BigInt(i) * 1_000_000_000n, i); receipts.push(r); await record(store, r); }
-    const r2 = signAt(luneStartNs(l0 + 2) + 5n, 9); await record(store, r2); // lune l0+1 stays empty
+    for (let i = 0; i < 7; i++) { const r = await signAt(luneStartNs(l0) + BigInt(i) * 1_000_000_000n, i); receipts.push(r); await record(store, r); }
+    const r2 = await signAt(luneStartNs(l0 + 2) + 5n, 9); await record(store, r2); // lune l0+1 stays empty
     // nothing is sealed while the lune is open
     expect(await sealDue(store, signer, luneEndNs(l0) - 1n)).toEqual([]);
     expect((await proofFor(store, receipts[3])).status).toBe('pending');
@@ -52,7 +52,7 @@ describe('the Tideline', () => {
       expect(verifyInclusion(receiptLeaf(r), p.index, p.size, p.path, p.tide.root)).toBe(true);
     }
     // a receipt Moon never logged is not found
-    expect((await proofFor(store, signAt(luneStartNs(l0) + 99n, 4))).status).toBe('not_found');
+    expect((await proofFor(store, await signAt(luneStartNs(l0) + 99n, 4))).status).toBe('not_found');
     // a changed tide fails its own hash and signature
     const bad = { ...tides[0], size: 8 };
     expect(tideHashOk(bad)).toBe(false);
@@ -94,7 +94,7 @@ describe('Tideline in Bitcoin (OpenTimestamps, calendars mocked)', () => {
     const btc = { stamp: (d: string) => stamp(d, fakeFetch, ['https://cal.example']), upgrade: (f: Buffer) => upgrade(f, fakeFetch), summarize };
     const store = memoryStore();
     const l = luneOf(1_794_682_325_000_000_000n);
-    await record(store, signAt(luneStartNs(l) + 1n, 1));
+    await record(store, await signAt(luneStartNs(l) + 1n, 1));
     const [tide] = await sealDue(store, signer, luneEndNs(l), undefined, 40, btc);
     expect(tide.bitcoin).toMatchObject({ status: 'pending', ots: `/v1/tideline/${tide.lune}.ots` });
     expect(summarize((await store.getOts(l))!).digest).toBe(tide.hash);   // the proof commits to the tide hash
@@ -123,7 +123,7 @@ describe('checkpoints (the open lune, locked about once a minute)', () => {
     const anchored: string[] = [];
     const anchor = async (x: { lune: string; hash: string }) => { anchored.push(x.lune); return { network: 'xrpl' as const, tx: 'T' + anchored.length, explorer: 'x' }; };
     const rs = [];
-    for (let i = 0; i < 3; i++) { const r = signAt(t0 + BigInt(i), i); rs.push(r); await record(store, r); }
+    for (let i = 0; i < 3; i++) { const r = await signAt(t0 + BigInt(i), i); rs.push(r); await record(store, r); }
     const cp = await checkpoint(store, signer, t0 + 10n, anchor);
     expect(cp).toMatchObject({ kind: 'checkpoint', size: 3 });
     expect(anchored[0]).toMatch(/checkpoint 3$/);
@@ -135,7 +135,7 @@ describe('checkpoints (the open lune, locked about once a minute)', () => {
     expect(p.status).toBe('checkpointed');
     expect(verifyInclusion(receiptLeaf(rs[1]), p.index, p.size, p.path, p.root)).toBe(true);
     // a later receipt: the retry after the lock catches it
-    const late = signAt(t0 + 5n, 7); await record(store, late);
+    const late = await signAt(t0 + 5n, 7); await record(store, late);
     const cp2 = await checkpointSoon(store, signer, () => t0 + 30n, anchor, 20, async () => { await store.lock('x', 0); (store as any); });
     // memory lock is time based; force expiry by checking with a fresh store lock key
     expect(cp2 === null || cp2.size === 4).toBe(true);
@@ -148,7 +148,7 @@ describe('checkpoints (the open lune, locked about once a minute)', () => {
     const { checkpoint } = await import('../src/tideline');
     const store = memoryStore();
     const l = luneOf(1_794_682_325_000_000_000n);
-    await record(store, signAt(luneStartNs(l) + 1n, 1));
+    await record(store, await signAt(luneStartNs(l) + 1n, 1));
     expect(await checkpoint(store, signer, luneStartNs(l) + 9n, async () => null)).toBeNull();
     expect(await store.checkpoints(l)).toEqual([]);
   });
@@ -159,8 +159,8 @@ describe('public stats', () => {
   it('counts receipts per lune, seals and totals', async () => {
     const store = memoryStore();
     const l0 = luneOf(1_794_682_325_000_000_000n);
-    for (let i = 0; i < 3; i++) await record(store, signAt(luneStartNs(l0) + BigInt(i) * 1_000_000_000n, i));
-    await record(store, signAt(luneStartNs(l0 + 2) + 5n, 9));
+    for (let i = 0; i < 3; i++) await record(store, await signAt(luneStartNs(l0) + BigInt(i) * 1_000_000_000n, i));
+    await record(store, await signAt(luneStartNs(l0 + 2) + 5n, 9));
     await sealDue(store, signer, luneEndNs(l0 + 1) + 1n);
     const s = await stats(store, luneStartNs(l0 + 2) + 10n);
     expect(s.total_receipts).toBe(4);

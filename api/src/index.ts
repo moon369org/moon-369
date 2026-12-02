@@ -458,7 +458,7 @@ async function evidence(r: Receipt, sha256: unknown, env: Env) {
       content_match: sha256 === undefined ? null : !!check.valid, not_before: check.not_before ?? null },
     tideline,
   };
-  const signature = env.SIGNER!.signBytes(evidenceBytes(statement));
+  const signature = await env.SIGNER!.signBytes(evidenceBytes(statement));
   return { statement, signature, signed_bytes: `${EVIDENCE} + newline + canonical JSON of statement (keys sorted)`, receipt: r, proof };
 }
 
@@ -473,7 +473,7 @@ async function signNow(env: Env, sha: string, at?: bigint, who: Who = { registra
   const beacon = beaconIn !== undefined ? beaconIn : await latestBeacon(env);
   const ns = at ?? nowUnixNs();
   const mark = formatMoonmark(toMoon(ns));
-  const receipt = S.sign(sha, mark, ns, beacon);
+  const receipt = await S.sign(sha, mark, ns, beacon);
   let tideline: Record<string, unknown> | null = null;
   if (env.TIDES) { try { tideline = { ...(await record(env.TIDES, receipt)), status: 'pending', seals_after_utc: unixNsToIso(luneEndNs(luneOf(ns))) }; } catch { tideline = null; } }
   if (tideline && env.TIDES && env.ANCHOR && env.DEFER) {
@@ -485,7 +485,7 @@ async function signNow(env: Env, sha: string, at?: bigint, who: Who = { registra
   let registration: Record<string, unknown> | null = null;
   if (env.REGISTRY) {
     try {
-      const reg = makeRegistration(receipt, signed_url, who, (b) => { const x = S.signBytes(b); return { key_id: x.key_id, signature: x.signature }; });
+      const reg = await makeRegistration(receipt, signed_url, who, async (b) => { const x = await S.signBytes(b); return { key_id: x.key_id, signature: x.signature }; });
       await env.REGISTRY.add(reg);
       if (tideline && typeof tideline.leaf === 'string' && env.REGISTRY.addLeaf) await env.REGISTRY.addLeaf(tideline.leaf, sha).catch(() => null);
       registration = { registrant: reg.registrant, registrant_verified: reg.registrant_verified, on_behalf_of: reg.on_behalf_of, label: reg.label, phash: reg.phash, lookup: '/v1/lookup/' + sha };
@@ -536,9 +536,9 @@ async function stayRoute(req: Request, env: Env, path: string, planHdr: Record<s
   const nights = (s: Stay) => dayNumber(s.depart) - dayNumber(s.arrive);
   const keyId = () => env.SIGNER!.info().key_id;
   // A stay pass: Moon's Ed25519 signature over the door, stay, phone key and window. Checked offline by the lock.
-  const pass = (d: StayDoor, s: Stay) => {
+  const pass = async (d: StayDoor, s: Stay) => {
     const { nb, na } = passWindow(d, s, now);
-    const sig = env.SIGNER!.signBytes(passBytes(d.id, s.id, s.pub!, nb, na)).signature;
+    const sig = (await env.SIGNER!.signBytes(passBytes(d.id, s.id, s.pub!, nb, na))).signature;
     return { nb, na, key_id: keyId(), sig, code_ms: CODE_MS };
   };
   const date = (v: unknown, what: string) => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v + 'T00:00:00Z'))) throw new HttpError(400, 'bad_param', what + ': a date, YYYY-MM-DD'); return v; };
@@ -595,7 +595,7 @@ async function stayRoute(req: Request, env: Env, path: string, planHdr: Record<s
     if (s.cancelled) throw new HttpError(410, 'cancelled', 'This stay was cancelled');
     s.pub = b.pub as string; s.key_sha256 = sha256hex(Buffer.from(s.pub, 'base64url')); s.joined = new Date().toISOString(); s.invite = null;
     await S.putStay(s);
-    return json({ stay: spub(s), door: dpub(d), pass: pass(d, s), pin: stayPin(d.pin_secret, d.id, s.arrive, nights(s)), server_ms: now }, 200, hdr);
+    return json({ stay: spub(s), door: dpub(d), pass: await pass(d, s), pin: stayPin(d.pin_secret, d.id, s.arrive, nights(s)), server_ms: now }, 200, hdr);
   }
 
   // POST /v1/stays/<door>/pass {stay, w, sig}: a fresh pass. The phone proves it is the stay's phone with a live code.
@@ -608,7 +608,7 @@ async function stayRoute(req: Request, env: Env, path: string, planHdr: Record<s
     if (!checkStayCode(s, b.w, b.sig, now, 2)) throw new HttpError(403, 'bad_code', 'That code was not made by this stay\'s phone just now');
     if (s.cancelled) throw new HttpError(410, 'cancelled', 'This stay was cancelled');
     if (now >= Date.parse(s.check_out)) throw new HttpError(410, 'ended', 'This stay has ended');
-    return json({ stay: spub(s), pass: pass(d, s), server_ms: now }, 200, hdr);
+    return json({ stay: spub(s), pass: await pass(d, s), server_ms: now }, 200, hdr);
   }
 
   // POST /v1/stays/<door>/host {key}: the door, every stay and recent openings.

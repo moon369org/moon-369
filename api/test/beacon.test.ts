@@ -34,23 +34,23 @@ describe('v2 receipts', () => {
   const ns = ROUND_NS + 1_500_000_000n;
   const mark = formatMoonmark(toMoon(ns));
 
-  it('signs the beacon and verifies it offline', () => {
-    const r = signer.sign('a'.repeat(64), mark, ns, B);
+  it('signs the beacon and verifies it offline', async () => {
+    const r = await signer.sign('a'.repeat(64), mark, ns, B);
     expect(r.receipt).toBe('moonmark-receipt/2');
     expect(verifyReceipt(r, keys, CHAIN)).toEqual({ valid: true, not_before_unix_ns: ROUND_NS.toString(), beacon_round: 38 });
   });
-  it('catches a swapped, fake or future beacon', () => {
-    const r = signer.sign('a'.repeat(64), mark, ns, B);
+  it('catches a swapped, fake or future beacon', async () => {
+    const r = await signer.sign('a'.repeat(64), mark, ns, B);
     expect(verifyReceipt({ ...r, beacon: { ...B, round: 39 } }, keys, CHAIN).reason).toBe('bad_signature');
-    const fake = signer.sign('a'.repeat(64), mark, ns, { ...B, round: 39 });
+    const fake = await signer.sign('a'.repeat(64), mark, ns, { ...B, round: 39 });
     expect(verifyReceipt(fake, keys, CHAIN).reason).toBe('bad_beacon');
     const early = ROUND_NS - 60_000_000_000n;
-    const backdated = signer.sign('a'.repeat(64), formatMoonmark(toMoon(early)), early, B);
+    const backdated = await signer.sign('a'.repeat(64), formatMoonmark(toMoon(early)), early, B);
     expect(verifyReceipt(backdated, keys, CHAIN).reason).toBe('beacon_after_moment');
     expect(verifyReceipt({ ...r, beacon: undefined }, keys, CHAIN).reason).toBe('malformed');
   });
-  it('v1 receipts still verify', () => {
-    const r = signer.sign('a'.repeat(64), mark, ns);
+  it('v1 receipts still verify', async () => {
+    const r = await signer.sign('a'.repeat(64), mark, ns);
     expect(r.receipt).toBe('moonmark-receipt/1');
     expect(verifyReceipt(r, keys)).toEqual({ valid: true });
   });

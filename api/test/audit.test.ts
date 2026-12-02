@@ -12,7 +12,7 @@ const keys = { [signer.keyId]: signer.info().public_key, [pq.keyId]: pq.info().p
 
 async function world() {
   const store = memoryStore(), now = BigInt(Date.now()) * 1_000_000n, l0 = luneOf(now) - 5;
-  for (let i = 0; i < 9; i++) { const ns = luneStartNs(l0 + (i % 3) * 2) + BigInt(i) * 1_000_000_000n; await record(store, signer.sign(String(i).repeat(64), formatMoonmark(toMoon(ns)), ns, null)); }
+  for (let i = 0; i < 9; i++) { const ns = luneStartNs(l0 + (i % 3) * 2) + BigInt(i) * 1_000_000_000n; await record(store, await signer.sign(String(i).repeat(64), formatMoonmark(toMoon(ns)), ns, null)); }
   await sealDue(store, signer, now);
   const edits: Record<string, (t: Tide & { entries: { index: number; leaf: string }[] }) => void> = {};
   const fetchFn = (async (url: string) => {

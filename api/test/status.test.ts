@@ -18,7 +18,7 @@ describe('status', () => {
   it('flags a Tideline that has fallen behind', async () => {
     const TIDES = memoryStore();
     const old = BigInt(Date.now() - 4 * 86_400_000) * 1_000_000n;
-    await record(TIDES, signer.sign('ab'.repeat(32), formatMoonmark(toMoon(old)), old));
+    await record(TIDES, await signer.sign('ab'.repeat(32), formatMoonmark(toMoon(old)), old));
     const j = await (await get({ SIGNER: signer, TIDES })).json() as { problems: string[]; tideline: { overdue: boolean; waiting_to_seal: number; last_sealed: unknown } };
     expect(j.tideline.overdue).toBe(true); expect(j.tideline.waiting_to_seal).toBeGreaterThan(2); expect(j.tideline.last_sealed).toBe(null);
     expect(j.problems).toContain('tideline_overdue');

@@ -33,17 +33,17 @@ export function registrationBytes(r: Omit<Registration, 'signature' | 'signed_ur
   ].join('\n'));
 }
 
-export function makeRegistration(
+export async function makeRegistration(
   receipt: Receipt, signedUrl: string, who: { registrant: string; registrant_verified?: boolean; on_behalf_of?: string | null; label?: string | null; phash?: string | null },
-  signBytes: (b: Uint8Array) => { key_id: string; signature: string },
-): Registration {
+  signBytes: (b: Uint8Array) => { key_id: string; signature: string } | Promise<{ key_id: string; signature: string }>,
+): Promise<Registration> {
   const base = {
     registration: REGISTRATION as typeof REGISTRATION,
     sha256: receipt.sha256, moonmark: receipt.moonmark, unix_ns: String(receipt.unix_ns),
     registrant: who.registrant, registrant_verified: who.registrant_verified === true, on_behalf_of: who.on_behalf_of ?? null, label: who.label ?? null, phash: who.phash ?? null,
     receipt_signature: receipt.signature,
   };
-  const s = signBytes(registrationBytes(base));
+  const s = await signBytes(registrationBytes(base));
   return { ...base, signed_url: signedUrl, signature: { key_id: s.key_id, signature: s.signature } };
 }
 
