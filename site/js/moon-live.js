@@ -334,6 +334,7 @@
   function shade(W, cx, cy, R, f, real, tilt) {
     // The canvas is turned by the tilt so the lit side points the right way; turn the map back by
     // the same angle, so the craters and seas stay where they are in the sky (north up).
+    if (!isFinite(tilt)) tilt = 0;
     var tc = Math.cos((tilt || 0) * Math.PI / 180), ts = Math.sin((tilt || 0) * Math.PI / 180);
     var cvs = document.createElement('canvas'); cvs.width = cvs.height = W;
     var c = cvs.getContext('2d'), img = c.createImageData(W, W), d = img.data;
@@ -358,6 +359,7 @@
           var rim = Math.sqrt(rr), fx = Math.max(0, (rim - 0.72) / 0.28), keep = 1 - fx * fx * fx;   // the surface fades to plain light at the edge: most of it in the outer 10%, eased in from further inside so there is no line
           var sun = tt * tt * (3 - 2 * tt), gw = Math.min(1, Math.max(0, (dot + 0.05) / 0.45)); gw = sun * gw * gw * (3 - 2 * gw); keep = 1 - (1 - keep) * gw;   // the fade and the brightening belong to the lit side only, and taper off well before the shadow so the cusps meet it softly
           var k = 1 - keep * (1 - albedo(nx * tc - ny * ts, nx * ts + ny * tc, nz)), lum = sun * (0.71 + 0.29 * k) + (1 - sun) * (0.015 + 0.03 * k);
+          if (!(lum >= 0 && lum <= 1)) lum = sun * 0.85;   // never a black face, whatever the map or the browser returns
           d[o] = ink[0] * lum + 24 * (1 - lum); d[o + 1] = ink[1] * lum + 25 * (1 - lum); d[o + 2] = ink[2] * lum + 28 * (1 - lum);
           // Brighter toward the lit edge: the fade zone warms up to near white, so the face runs smoothly into the glow.
           var hot = (1 - keep) * 0.75;
