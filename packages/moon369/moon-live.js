@@ -251,7 +251,7 @@
   if (window.__moonglow) return; window.__moonglow = true;
   var INK = '233,228,216';
   // Paste MoonDebug into the browser console to see how the moon was drawn here.
-  window.MoonDebug = window.MoonDebug || { version: '2026-12-02e' };
+  window.MoonDebug = window.MoonDebug || { version: '2026-12-02f' };
   var SCALE = 1.9; // canvas size relative to the moon, so the glow has room to fade out
   function wave(t, s) { return Math.sin(t * 0.31 + s) * 0.55 + Math.sin(t * 0.173 + s * 2.1) * 0.3 + Math.sin(t * 0.071 + s * 3.7) * 0.15; }
 
@@ -378,6 +378,7 @@
       window.MoonDebug.face = { W: W, R: Math.round(R), f: +f.toFixed(4), tilt: tilt, left: [d[o2], d[o2 + 1], d[o2 + 2], d[o2 + 3]], right: [d[o3], d[o3 + 1], d[o3 + 2], d[o3 + 3]], badLum: badLum };
     }
     c.putImageData(img, 0, 0);
+    cvs.__img = img;
     return cvs;
   }
 
@@ -439,7 +440,17 @@
 
         // The moon: the shadow disc, then the lit face on top.
         ctx.fillStyle = '#24262A'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-        try { ctx.drawImage(lit, 0, 0); } catch (e) { ctx.drawImage(plain, 0, 0); if (window.console) console.error('Moon: face failed', e); }
+        // Firefox on some graphics cards drops a canvas filled with putImageData when it is drawn onto
+        // another canvas (the face came out black). An ImageBitmap of the same pixels draws everywhere,
+        // so once it's ready the moon is redrawn with it.
+        var face = lit;
+        if (real && cv.__faceBmp && cv.__faceBmpKey === sk) face = cv.__faceBmp;
+        else if (real && window.createImageBitmap && lit.__img && cv.__faceBmpWant !== sk) {
+          cv.__faceBmpWant = sk;
+          createImageBitmap(lit.__img).then(function (b) { if (cv.__faceBmpWant !== sk) return; cv.__faceBmp = b; cv.__faceBmpKey = sk; cv.__moonKey = null; window.MoonDebug.faceVia = 'bitmap'; })
+            .catch(function () { window.MoonDebug.faceVia = 'canvas'; });
+        }
+        try { ctx.drawImage(face, 0, 0); } catch (e) { ctx.drawImage(plain, 0, 0); if (window.console) console.error('Moon: face failed', e); }
       })(st.getContext('2d'));
     }
     ctx.drawImage(st, 0, 0);
