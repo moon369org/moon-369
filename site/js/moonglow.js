@@ -17,7 +17,7 @@
   if (window.__moonglow) return; window.__moonglow = true;
   var INK = '233,228,216';
   // Paste MoonDebug into the browser console to see how the moon was drawn here.
-  window.MoonDebug = window.MoonDebug || { version: '2026-12-02f' };
+  window.MoonDebug = window.MoonDebug || { version: '2026-12-02g' };
   var SCALE = 1.9; // canvas size relative to the moon, so the glow has room to fade out
   function wave(t, s) { return Math.sin(t * 0.31 + s) * 0.55 + Math.sin(t * 0.173 + s * 2.1) * 0.3 + Math.sin(t * 0.071 + s * 3.7) * 0.15; }
 
@@ -190,8 +190,11 @@
         // grazes, so the lit edge fades out before it gets there: the shadow side meets the edge in
         // one smooth curve, with no thin horns running along the rim.
         // Each step is guarded: if one fails in some browser, the moon still draws (the plain face at worst).
-        var plain = shade(W, cx, cy, R, f, false), lit = plain;
-        if (real) { try { lit = shade(W, cx, cy, R, f, true, tilt); } catch (e) { lit = plain; if (window.console) console.error('Moon: real surface failed, plain moon instead', e); } }
+        // The shaded faces are cached for this key, so a redraw (when the bitmap is ready) doesn't redo them.
+        var sc = cv.__shadeCache && cv.__shadeCache.key === sk ? cv.__shadeCache : null;
+        var plain = sc ? sc.plain : shade(W, cx, cy, R, f, false), lit = sc ? sc.lit : plain;
+        if (real && !sc) { try { lit = shade(W, cx, cy, R, f, true, tilt); } catch (e) { lit = plain; if (window.console) console.error('Moon: real surface failed, plain moon instead', e); } }
+        cv.__shadeCache = { key: sk, plain: plain, lit: lit };
         // The glow comes from the sunlit part only, never the earthshine: a mask of the plain lit face.
         var glowSrc = plain;
 
@@ -209,14 +212,17 @@
         // Firefox on some graphics cards drops a canvas filled with putImageData when it is drawn onto
         // another canvas (the face came out black). An ImageBitmap of the same pixels draws everywhere,
         // so once it's ready the moon is redrawn with it.
-        var face = lit;
-        if (real && cv.__faceBmp && cv.__faceBmpKey === sk) face = cv.__faceBmp;
-        else if (real && window.createImageBitmap && lit.__img && cv.__faceBmpWant !== sk) {
-          cv.__faceBmpWant = sk;
-          createImageBitmap(lit.__img).then(function (b) { if (cv.__faceBmpWant !== sk) return; cv.__faceBmp = b; cv.__faceBmpKey = sk; cv.__moonKey = null; window.MoonDebug.faceVia = 'bitmap'; })
-            .catch(function () { window.MoonDebug.faceVia = 'canvas'; });
-        }
-        try { ctx.drawImage(face, 0, 0); } catch (e) { ctx.drawImage(plain, 0, 0); if (window.console) console.error('Moon: face failed', e); }
+        // Until the bitmap is ready (a frame or two) only the shadow disc shows, never a black face.
+        var face = null;
+        if (cv.__faceBmp && cv.__faceBmpKey === sk) face = cv.__faceBmp;
+        else if (window.createImageBitmap && lit.__img && !cv.__faceBmpFailed) {
+          if (cv.__faceBmpWant !== sk) {
+            cv.__faceBmpWant = sk;
+            createImageBitmap(lit.__img).then(function (b) { if (cv.__faceBmpWant !== sk) return; cv.__faceBmp = b; cv.__faceBmpKey = sk; cv.__moonKey = null; window.MoonDebug.faceVia = 'bitmap'; })
+              .catch(function () { cv.__faceBmpFailed = true; cv.__moonKey = null; window.MoonDebug.faceVia = 'canvas'; });
+          }
+        } else face = lit;
+        if (face) { try { ctx.drawImage(face, 0, 0); } catch (e) { ctx.drawImage(plain, 0, 0); if (window.console) console.error('Moon: face failed', e); } }
       })(st.getContext('2d'));
     }
     ctx.drawImage(st, 0, 0);
@@ -259,6 +265,7 @@
     if (PHONE && now - lastFrame < 33) { requestAnimationFrame(frame); return; }   // 30 fps on phones
     lastFrame = now;
     var all = document.querySelectorAll('canvas.hm-moonglow'), drew = false;
+    if (all.length && !TEX) texture();   // start loading the surface map right away, not when the moon scrolls into view
     for (var c = 0; c < all.length; c++) {
       var r = all[c].getBoundingClientRect();
       var onScreen = r.bottom > 0 && r.top < (window.innerHeight || 800);
