@@ -2,6 +2,7 @@
 // so the router always sees the public path (/v1/now, not /api/v1/now).
 import { nwsWeather } from '../src/field.js';
 import { kmsFromEnv } from '../src/kms.js';
+import { FIRST_KEYS } from '../src/first-keys.js';
 import { handle } from '../src/index.js';
 import { memoryLimiter, upstashLimiter } from '../src/ratelimit.js';
 import { Signer, PqSigner, loadPrivateKey } from '../src/receipt.js';
@@ -68,6 +69,8 @@ else { try { if (process.env.MOON_SIGNING_KEY) SIGNER = new Signer(loadPrivateKe
 // Retired public keys, so old receipts keep verifying: JSON {"key_id":"base64url raw key"}.
 let RETIRED_KEYS: Record<string, string> | undefined;
 try { if (process.env.MOON_RETIRED_KEYS) RETIRED_KEYS = JSON.parse(process.env.MOON_RETIRED_KEYS); } catch { RETIRED_KEYS = undefined; }
+// Once the keys move to KMS, the first keys are retired: their receipts keep verifying from the published public keys.
+if (KMS) RETIRED_KEYS = { ...FIRST_KEYS, ...(RETIRED_KEYS ?? {}) };
 
 // drand quicknet beacon for v2 receipts (proves each receipt was signed after a public random value).
 const BEACON = process.env.MOON_BEACON === 'off' ? undefined : beaconSource();
