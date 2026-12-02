@@ -9,7 +9,7 @@
   // Words go through MoonT when a page has a translator (the app does); otherwise they stay English.
   function T(s, v) { if (window.MoonT) return window.MoonT(s, v); return v ? s.replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }) : s; }
   // Safari accepts ctx.filter but may ignore it, so test it by drawing (same check as the moons).
-  var BLUR_OK = (function () {
+  var BLUR_OK = window.MoonPixels ? window.MoonPixels.blurOK : (function () {
     try { var c = document.createElement('canvas'); c.width = c.height = 20; var x = c.getContext('2d', { willReadFrequently: true });
       x.filter = 'blur(3px)'; x.fillStyle = '#fff'; x.fillRect(8, 8, 4, 4); return x.getImageData(3, 10, 1, 1).data[3] > 0; } catch (e) { return false; }
   })();

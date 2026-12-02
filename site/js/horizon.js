@@ -14,6 +14,12 @@
   function tile(z, x, y) {
     var n = 1 << z; x = ((x % n) + n) % n;
     var k = z + '/' + x + '/' + y;
+    // Where canvas read-back is scrambled (Firefox's fingerprinting protection), decode the PNG ourselves.
+    if (!cache[k] && window.MoonPixels && !window.MoonPixels.readOK) cache[k] = window.MoonPixels.png(TILES + k + '.png', { mode: 'cors' }).then(function (m) {
+      var e = new Float32Array(m.w * m.h);
+      for (var i = 0, j = 0; i < e.length; i++, j += m.ch) { var v = m.px[j] * 256 + m.px[j + 1] + m.px[j + 2] / 256 - 32768; e[i] = v > 0 ? v : 0; }
+      return e;
+    }).catch(function () { return null; });
     if (!cache[k]) cache[k] = fetch(TILES + k + '.png', { mode: 'cors' }).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
       .then(function (b) { return createImageBitmap(b); }).then(function (img) {
         var c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 });

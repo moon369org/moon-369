@@ -13,7 +13,7 @@
   function wave(t, s) { return Math.sin(t * 0.31 + s) * 0.55 + Math.sin(t * 0.173 + s * 2.1) * 0.3 + Math.sin(t * 0.071 + s * 3.7) * 0.15; }
 
   // Blur that also works in Safari, which accepts ctx.filter but may ignore it (same as moonglow.js).
-  var BLUR_OK = (function () {
+  var BLUR_OK = window.MoonPixels ? window.MoonPixels.blurOK : (function () {
     try {
       var cv = document.createElement('canvas'); cv.width = cv.height = 20;
       var c = cv.getContext('2d', { willReadFrequently: true });
@@ -67,9 +67,18 @@
         MAP = { w: im.width, h: im.height, v: v }; faces = {};
       } catch (e) { /* a blocked image: keep the plain disc */ }
     };
-    var here = /(^|\.)moon369\.org$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+    var here = /(^|\.)moon369\.org$|^localhost$|^127\.0\.0\.1$/.test(location.hostname), base = here ? '' : 'https://moon369.org';
+    // Where canvas read-back is scrambled (Firefox's fingerprinting protection), decode a PNG copy of the map instead.
+    if (window.MoonPixels && !window.MoonPixels.readOK) {
+      window.MoonPixels.png(base + '/assets/moon/near-side.png').then(function (m) {
+        var v = new Uint8Array(m.w * m.h);
+        for (var i = 0; i < v.length; i++) v[i] = m.px[i * m.ch];
+        MAP = { w: m.w, h: m.h, v: v }; faces = {};
+      }).catch(function () { /* keep the plain disc */ });
+      return null;
+    }
     if (!here) im.crossOrigin = 'anonymous';
-    im.src = (here ? '' : 'https://moon369.org') + '/assets/moon/near-side.jpg';
+    im.src = base + '/assets/moon/near-side.jpg';
     return null;
   }
   function albedo(nx, ny, nz) {

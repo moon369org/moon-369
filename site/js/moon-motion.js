@@ -49,12 +49,22 @@
         }
       }
     }
-    const field = document.createElement('div');
+    // The tile is repeated onto a canvas the size of the sky. No read-back (toDataURL): browsers that
+    // guard against fingerprinting (Firefox) scramble read-back, which turned the stars into stripes.
+    const field = document.createElement('canvas');
     field.className = 'moon-starlayer';
     field.setAttribute('aria-hidden', 'true');
-    field.style.backgroundSize = T + 'px ' + T + 'px';
-    field.style.backgroundImage = 'url(' + cv.toDataURL('image/png') + ')';
+    field.style.width = '100%'; field.style.height = '100%';
+    const paint = () => {
+      const w = Math.max(1, Math.round(sky.clientWidth * dpr)), h = Math.max(1, Math.round(sky.clientHeight * dpr));
+      if (field.width === w && field.height === h) return;
+      field.width = w; field.height = h;
+      const g = field.getContext('2d');
+      g.fillStyle = g.createPattern(cv, 'repeat'); g.fillRect(0, 0, w, h);
+    };
     sky.appendChild(field);
+    paint();
+    if (window.ResizeObserver) new ResizeObserver(paint).observe(sky); else window.addEventListener('resize', paint);
     if (reduced) return;
 
     // Twinkling stars: two layers of glowing dots, each layer fading as a whole.

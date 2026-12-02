@@ -22,7 +22,7 @@
   // Blur that also works where canvas filters don't (Safari, including every iPhone browser):
   // there we blur with the canvas shadow instead, which Safari does draw.
   // Test that blur really draws: some Safari versions accept ctx.filter but ignore it.
-  var BLUR_OK = (function () {
+  var BLUR_OK = window.MoonPixels ? window.MoonPixels.blurOK : (function () {
     try {
       var cv = document.createElement('canvas'); cv.width = cv.height = 20;
       var c = cv.getContext('2d', { willReadFrequently: true });
@@ -67,9 +67,20 @@
       } catch (e) { /* a blocked image: keep the plain moon */ }
     };
     // On moon369.org the map comes from the same site; elsewhere (the moon369 npm package) from moon369.org, which allows it.
-    var here = /(^|\.)moon369\.org$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+    var here = /(^|\.)moon369\.org$|^localhost$|^127\.0\.0\.1$/.test(location.hostname), base = here ? '' : 'https://moon369.org';
+    // Where the browser scrambles canvas read-back (Firefox's fingerprinting protection), decode a PNG copy of the map instead.
+    if (window.MoonPixels && !window.MoonPixels.readOK) {
+      window.MoonPixels.png(base + '/assets/moon/near-side.png', here ? {} : { mode: 'cors' }).then(function (m) {
+        var v = new Float32Array(m.w * m.h);
+        for (var i = 0; i < v.length; i++) v[i] = m.px[i * m.ch] / 255;
+        TEX = { w: m.w, h: m.h, v: v };
+        document.querySelectorAll('canvas.hm-moonglow').forEach(function (cv) { cv.__moonKey = null; });
+        if (window.MoonFace) window.MoonFace.cache = {};
+      }).catch(function () { /* keep the plain moon */ });
+      return null;
+    }
     if (!here) im.crossOrigin = 'anonymous';
-    im.src = (here ? '' : 'https://moon369.org') + '/assets/moon/near-side.jpg';
+    im.src = base + '/assets/moon/near-side.jpg';
     return null;
   }
   // Surface brightness at a point on the visible face: maria dark, highlands bright, as the map shows.

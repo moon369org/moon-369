@@ -4,3 +4,4 @@ of NASA's CGI Moon Kit (lroc_color_poles_1k.jpg).
 Source: NASA's Scientific Visualization Studio, CGI Moon Kit, https://svs.gsfc.nasa.gov/4720
 Imagery: Lunar Reconnaissance Orbiter Camera (LROC), NASA/GSFC/Arizona State University.
 NASA imagery is not protected by copyright in the United States. Credit: NASA's Scientific Visualization Studio.
+near-side.png: the same map as near-side.jpg, as a lossless grayscale PNG, for browsers that scramble canvas read-back (Firefox fingerprinting protection); decoded by js/moon-pixels.js.

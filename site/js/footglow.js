@@ -39,7 +39,7 @@
   // Blur that also works where canvas filters don't (Safari, including every iPhone browser):
   // there we blur with the canvas shadow instead, which Safari does draw.
   // Test that blur really draws: some Safari versions accept ctx.filter but ignore it.
-  var BLUR_OK = (function () {
+  var BLUR_OK = window.MoonPixels ? window.MoonPixels.blurOK : (function () {
     try {
       var cv = document.createElement('canvas'); cv.width = cv.height = 20;
       var c = cv.getContext('2d', { willReadFrequently: true });
