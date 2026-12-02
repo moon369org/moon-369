@@ -2003,5 +2003,7 @@
     "SIGNING…": "ONDERTEKENEN…",
     "Still no connection to Moon. It will try again when you are online.": "Nog steeds geen verbinding met Moon. Het probeert opnieuw zodra je online bent.",
     "REMOVE FROM THIS PHONE": "VERWIJDEREN VAN DEZE TELEFOON",
-}
+    "PROOF OF": "BEWIJS VAN",
+    "EXISTENCE": "BESTAAN"
+  }
 };

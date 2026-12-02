@@ -2005,5 +2005,7 @@
     "SIGNING…": "A ASSINAR…",
     "Still no connection to Moon. It will try again when you are online.": "Ainda sem ligação ao Moon. Tentará de novo quando estiver online.",
     "REMOVE FROM THIS PHONE": "REMOVER DESTE TELEMÓVEL",
-}
+    "PROOF OF": "PROVA DE",
+    "EXISTENCE": "EXISTÊNCIA"
+  }
 };

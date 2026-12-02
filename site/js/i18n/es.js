@@ -1801,5 +1801,7 @@
     "SIGNING…": "FIRMANDO…",
     "Still no connection to Moon. It will try again when you are online.": "Aún sin conexión con Moon. Lo intentará de nuevo cuando estés en línea.",
     "REMOVE FROM THIS PHONE": "QUITAR DE ESTE TELÉFONO",
-}
+    "PROOF OF": "PRUEBA DE",
+    "EXISTENCE": "EXISTENCIA"
+  }
 };

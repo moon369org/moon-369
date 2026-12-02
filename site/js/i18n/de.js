@@ -1997,5 +1997,7 @@
     "SIGNING…": "WIRD SIGNIERT…",
     "Still no connection to Moon. It will try again when you are online.": "Immer noch keine Verbindung zu Moon. Es wird erneut versucht, sobald du online bist.",
     "REMOVE FROM THIS PHONE": "VON DIESEM HANDY ENTFERNEN",
-}
+    "PROOF OF": "NACHWEIS",
+    "EXISTENCE": "DER EXISTENZ"
+  }
 };

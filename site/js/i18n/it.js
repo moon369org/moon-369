@@ -2005,5 +2005,7 @@
     "SIGNING…": "FIRMA IN CORSO…",
     "Still no connection to Moon. It will try again when you are online.": "Ancora nessuna connessione a Moon. Riproverà quando sarai online.",
     "REMOVE FROM THIS PHONE": "RIMUOVI DA QUESTO TELEFONO",
-}
+    "PROOF OF": "PROVA DI",
+    "EXISTENCE": "ESISTENZA"
+  }
 };
