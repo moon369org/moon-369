@@ -103,7 +103,7 @@
       out += r('SEALED', new Date(Number(BigInt(t.sealed_unix_ns) / 1000000n)).toISOString().replace('T', ' ').slice(0, 19) + ' UTC') +
         r('ROOT', '<span class="td-h">' + t.root + '</span>') + r('TIDE HASH', '<span class="td-h">' + t.hash + '</span>') +
         r('CHAINED TO', t.prev ? '<span class="td-h">' + t.prev + '</span>' : 'the first tide') +
-        r('SIGNED WITH', 'Ed25519' + (t.pq ? ' + ML-DSA-65' : '') + ' · key ' + esc(t.key_id)) +
+        r('SIGNED WITH', 'Ed25519' + (t.pq ? ' + ' + esc(t.pq.alg) : '') + ' · key ' + esc(t.key_id)) +
         r('DOWNLOAD', '<a href="' + API + '/v1/tideline/' + esc(t.lune) + '.txt">tide-' + esc(t.lune) + '.txt</a> · <a href="' + API + '/v1/tideline/' + esc(t.lune) + '">JSON</a>');
     } else {
       out += r('SEALS AFTER', esc(String(t.seals_after_utc || '').replace('T', ' ').slice(0, 19)) + ' UTC');

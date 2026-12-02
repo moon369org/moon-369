@@ -32,7 +32,7 @@
       ['UTC', new Date(ms).toISOString().replace('T', ' ').replace('Z', '') + ' UTC'],
       ['LOCAL TIME', esc(localTime(ms))],
       rc.beacon ? ['NOT BEFORE', roundUtc(rc.beacon.round) + ' <span class="nc-dim">· drand round ' + Number(rc.beacon.round).toLocaleString('en-US') + '</span>'] : null,
-      ['SIGNED BY', 'Moon · Ed25519 key ' + rc.key_id + (rc.pq ? ' + ML-DSA-65 (post-quantum) key ' + rc.pq.key_id : '')],
+      ['SIGNED BY', 'Moon · Ed25519 key ' + rc.key_id + (rc.pq ? ' + ' + rc.pq.alg + ' (post-quantum) key ' + rc.pq.key_id : '')],
       d.tideline ? ['PUBLIC LOG', 'Moon Tideline · lune ' + esc(d.tideline.lune) + ', entry ' + d.tideline.index] : null,
     ].filter(Boolean);
     return '<article class="nc" data-nt-cert>' +

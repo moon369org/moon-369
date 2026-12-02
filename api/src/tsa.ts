@@ -5,7 +5,7 @@
 // Response: Content-Type: application/timestamp-reply         (DER TimeStampResp)
 // The token is a CMS SignedData over TSTInfo, signed with ECDSA P-256 by the Moon
 // Timestamp Authority certificate (issued by the Moon Root CA). For SHA-256 requests,
-// Moon also issues its own signed Moonmark (Ed25519 + ML-DSA-65) for the same moment,
+// Moon also issues its own signed Moonmark (Ed25519 + ML-DSA) for the same moment,
 // logs it on the Tideline, and links it from a TSTInfo extension.
 import { createHash, sign as nodeSign, createPrivateKey, type KeyObject } from 'node:crypto';
 import { seq, setOf, set, octet, utf8, ctx, ctxPrim, int, oid, gtime, bits, tlv, read, kids, value, raw, readOid, type Bytes, type Node } from './der.js';

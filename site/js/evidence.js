@@ -17,8 +17,9 @@
   // The receipt's leaf in the Tideline: SHA-256 of 0x00 and its signed bytes (same rules as the API).
   function signedLines(r) {
     var lines = [r.receipt, 'sha256:' + r.sha256, r.moonmark, r.unix_ns, r.key_id];
-    if (r.beacon && (r.receipt === 'moonmark-receipt/2' || r.receipt === 'moonmark-receipt/3')) lines.push(r.beacon.network + ':' + r.beacon.round + ':' + r.beacon.signature);
+    if (r.beacon && r.receipt !== 'moonmark-receipt/1') lines.push(r.beacon.network + ':' + r.beacon.round + ':' + r.beacon.signature);
     if (r.receipt === 'moonmark-receipt/3' && r.pq) lines.push('ml-dsa-65:' + r.pq.key_id);
+    if (r.receipt === 'moonmark-receipt/4' && r.pq) lines.push('ml-dsa-87:' + r.pq.key_id);
     return lines.join('\n');
   }
   function leafOf(r) { return sha(cat(new Uint8Array([0]), enc.encode(signedLines(r)))).then(hex); }
@@ -79,7 +80,7 @@
     h += '<div><h3>SIGNATURES</h3><table>' +
       row('Receipt version', esc(rc.receipt)) +
       row('Ed25519', c.valid || c.reason !== 'bad_signature' ? (c.valid ? ok('valid') : esc('-')) + ' · key ' + esc(rc.key_id) : no('invalid')) +
-      (rc.pq ? row('ML-DSA-65 (post-quantum)', c.post_quantum ? ok('valid') + ' · key ' + esc(rc.pq.key_id) : (c.valid ? '<span class="ev-small">Not in this copy of the receipt (short links omit it)</span>' : no('not verified'))) : '') +
+      (rc.pq ? row(esc(rc.pq.alg) + ' (post-quantum)', c.post_quantum ? ok('valid') + ' · key ' + esc(rc.pq.key_id) : (c.valid ? '<span class="ev-small">Not in this copy of the receipt (short links omit it)</span>' : no('not verified'))) : '') +
       (c.valid ? '' : row('Result', no(REASONS[c.reason] || c.reason))) +
       '</table></div>';
     var tl = '';
@@ -93,7 +94,7 @@
     h += '<div><h3>MOON&#39;S SIGNED STATEMENT</h3><table>' +
       row('Statement', 'moon-evidence/1 · issued ' + esc(st.issued.utc.replace('T', ' ').slice(0, 19)) + ' UTC') +
       row('Ed25519', esc(R.signature.key_id) + ' · ' + esc(R.signature.signature.slice(0, 32)) + '…') +
-      (R.signature.pq ? row('ML-DSA-65', esc(R.signature.pq.key_id) + ' · ' + esc(R.signature.pq.signature.slice(0, 32)) + '…') : '') +
+      (R.signature.pq ? row(esc(R.signature.pq.alg || 'ML-DSA'), esc(R.signature.pq.key_id) + ' · ' + esc(R.signature.pq.signature.slice(0, 32)) + '…') : '') +
       row('Keys', 'api.moon369.org/v1/keys') + '</table></div>';
     h += '<div><h3>CHECK IT WITHOUT MOON</h3><ol class="ev-small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">' +
       '<li>Fingerprint the original file with SHA-256 (<code>shasum -a 256 file</code>) and compare it to the receipt.</li>' +

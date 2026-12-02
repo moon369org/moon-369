@@ -66,7 +66,7 @@ With `keys` passed in, verification is fully offline. Without them, `verify` fet
 
 Every receipt also carries the latest round of [drand](https://drand.love) quicknet, public randomness from the League of Entropy that no one can know in advance. `verify` checks it against drand's public key and returns `not_before`: the earliest moment the receipt could have been signed.
 
-Receipts are hybrid: signed with Ed25519 and with ML-DSA-65, NIST's post-quantum standard. `verify` checks both and returns `post_quantum: true`. Every receipt version Moon has issued stays verifiable.
+Receipts are hybrid: signed with Ed25519 and with ML-DSA, NIST's post-quantum standard (ML-DSA-65 in v3 receipts, ML-DSA-87 in v4, the parameter set NSA's CNSA 2.0 requires). `verify` checks both and returns `post_quantum: true`. Every receipt version Moon has issued stays verifiable.
 
 ## The standard
 

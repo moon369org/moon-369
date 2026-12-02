@@ -3,7 +3,7 @@
  *
  * Every receipt Moon signs is added to its lune's list. When a lune ends, Moon seals it into a
  * "tide": the Merkle root of every receipt in that lune, chained to the previous tide, signed
- * with Moon's keys (Ed25519 + ML-DSA-65) and anchored on the XRP Ledger. Anyone can then prove
+ * with Moon's keys (Ed25519 + ML-DSA) and anchored on the XRP Ledger. Anyone can then prove
  * a receipt is in a sealed tide with an inclusion proof, and that the tide was published by a
  * certain ledger close, without trusting Moon.
  *
@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { MOON_DAY_NS, unixNsToMoonNs, moonNsToUnixNs, fromMoonNs, moonNsOf, unixNsToIso } from './moon.js';
 import { leafHash, merkleRoot, inclusionProof } from './merkle.js';
-import { signedBytes, type Receipt, type Signer } from './receipt.js';
+import { signedBytes, type PqAlg, type Receipt, type Signer } from './receipt.js';
 
 export const TIDELINE = 'tideline/1';
 
@@ -119,7 +119,7 @@ export interface Tide {
   ends_unix_ns: string;    // when the lune ended
   sealed_unix_ns: string;
   key_id: string; signature: string;                       // Ed25519 over tideBytes
-  pq?: { alg: 'ML-DSA-65'; key_id: string; signature: string };
+  pq?: { alg: PqAlg; key_id: string; signature: string };
   anchor?: Anchor | null;  // XRP Ledger transaction carrying the tide hash
   bitcoin?: { status: 'pending' | 'confirmed'; calendars: number; block_height?: number; ots: string } | null; // OpenTimestamps
   hash: string;            // SHA-256 of tideBytes: the tide's identity
@@ -133,7 +133,7 @@ export interface Tide {
 export interface Checkpoint {
   tideline: typeof TIDELINE; kind: 'checkpoint';
   lune: string; lune_index: number; size: number; root: string; at_unix_ns: string;
-  key_id: string; signature: string; pq?: { alg: 'ML-DSA-65'; key_id: string; signature: string };
+  key_id: string; signature: string; pq?: { alg: PqAlg; key_id: string; signature: string };
   hash: string; anchor?: Anchor | null;
 }
 export const checkpointBytes = (c: Pick<Checkpoint, 'lune' | 'lune_index' | 'size' | 'root' | 'at_unix_ns'>): Uint8Array =>

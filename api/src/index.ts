@@ -23,7 +23,7 @@ import { type StayStore, type StayDoor, type Stay, type StayVisit, passBytes, st
 import { type TicketStore, type TicketEvent, type Ticket, newId, sha256hex, isId, cleanName, p256, ticketStatement, checkInStatement, checkCode, doorOk, MAX_TICKETS, WINDOW_MS, WINDOW_SLACK, passStatement, visitStatement, MAX_MEMBERS } from './tickets.js';
 import { makeRegistration, publicRegistration, isPhash, phashKind, hamming, bands, SIMILAR_BITS, registrantSlug, type RegistryStore, type Registration } from './registry.js';
 import { svgToPng } from './png.js';
-import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_VERSIONS, PQ_ALG, type Receipt } from './receipt.js';
+import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_VERSIONS, PQ_OF, PQ_ALG_87, algOfKey, type Receipt } from './receipt.js';
 import { QUICKNET, BEACON_NETWORK, roundTimeNs, type Beacon, type Chain } from './beacon.js';
 import { checkLinkedFile, FileCheckError } from './filecheck.js';
 import { tidesNear } from './tides.js';
@@ -237,7 +237,7 @@ const SPEC = {
   roles: { moon: 'One continuous count of time, locked to the real moon, read as the date (cycle, moon, lune) and the phase.', moonmark: 'One exact moment on the Moon count, the same everywhere: CYCLE.MM.DD HH:MM:SS.NNNNNNNNN.' },
   date_rule: 'The Moon date is global: one date worldwide. A lune turns over at the same instant everywhere.',
   illumination: { meaning: 'Fraction of the moon\'s disc lit by the sun at that instant, seen from Earth (0 to 1). Not the moon\'s age.', method: 'Phase angle from the Moon-Sun elongation, the Moon latitude and the Earth-Moon and Earth-Sun distances, using the principal periodic terms of Meeus, Astronomical Algorithms, ch. 47-48', checked_against: 'PyEphem: within 0.05 percentage points (mean 0.01) at 3,000 random moments, 2000-2050' },
-  signing: { receipt: 'moonmark-receipt/3', alg: 'Ed25519 + ML-DSA-65 (hybrid)', hybrid: 'v3 receipts carry two signatures over the same bytes: Ed25519 and ML-DSA-65 (NIST FIPS 204, post-quantum). A full v3 receipt is valid only if both check out, so it stays unforgeable while either algorithm holds. A v3 receipt without its ML-DSA signature (as in a short link) is checked with Ed25519 only and reported with post_quantum: false.', upgrades: 'Moon is designed to upgrade its cryptography. Every receipt names its version, new versions are added through the proposals process, and every version ever issued stays verifiable: old keys stay published as retired.', versions: { 'moonmark-receipt/1': 'Ed25519', 'moonmark-receipt/2': 'Ed25519 + drand beacon', 'moonmark-receipt/3': 'Ed25519 + ML-DSA-65, drand beacon when available' }, signed_bytes: 'receipt, "sha256:" + hex, moonmark, unix_ns, key_id, then "drand-quicknet:" + round + ":" + beacon signature hex (v2, and v3 when present), then "ml-dsa-65:" + post-quantum key_id (v3), joined by newlines (UTF-8)', beacon: { network: BEACON_NETWORK, meaning: 'The latest drand quicknet round Moon had seen when it signed. Its value could not be known before it was published, so the receipt was signed after that round. Check it offline with the League of Entropy public key.', chain_hash: QUICKNET.hash, public_key: QUICKNET.public_key, period_s: QUICKNET.period, genesis_time: QUICKNET.genesis_time, scheme: QUICKNET.scheme }, v1: 'moonmark-receipt/1 receipts have no beacon and stay valid', key_id: 'first 16 hex of SHA-256 of the raw 32-byte public key', keys: '/v1/keys', sign: 'POST /v1/sign {"sha256":"<hex>"}', verify: 'POST /v1/verify {"receipt":{...}}' },
+  signing: { receipt: 'moonmark-receipt/3 or /4 (the current one is at /v1/keys)', alg: 'Ed25519 + ML-DSA (hybrid)', hybrid: 'v3 and v4 receipts carry two signatures over the same bytes: Ed25519 and ML-DSA (NIST FIPS 204, post-quantum): ML-DSA-65 in v3, ML-DSA-87 in v4, the parameter set NSA CNSA 2.0 requires. A full hybrid receipt is valid only if both check out, so it stays unforgeable while either algorithm holds. A hybrid receipt without its ML-DSA signature (as in a short link) is checked with Ed25519 only and reported with post_quantum: false.', upgrades: 'Moon is designed to upgrade its cryptography. Every receipt names its version, new versions are added through the proposals process, and every version ever issued stays verifiable: old keys stay published as retired.', versions: { 'moonmark-receipt/1': 'Ed25519', 'moonmark-receipt/2': 'Ed25519 + drand beacon', 'moonmark-receipt/3': 'Ed25519 + ML-DSA-65, drand beacon when available', 'moonmark-receipt/4': 'Ed25519 + ML-DSA-87 (CNSA 2.0), drand beacon when available' }, signed_bytes: 'receipt, "sha256:" + hex, moonmark, unix_ns, key_id, then "drand-quicknet:" + round + ":" + beacon signature hex (v2, and v3/v4 when present), then "ml-dsa-65:" (v3) or "ml-dsa-87:" (v4) + post-quantum key_id, joined by newlines (UTF-8)', beacon: { network: BEACON_NETWORK, meaning: 'The latest drand quicknet round Moon had seen when it signed. Its value could not be known before it was published, so the receipt was signed after that round. Check it offline with the League of Entropy public key.', chain_hash: QUICKNET.hash, public_key: QUICKNET.public_key, period_s: QUICKNET.period, genesis_time: QUICKNET.genesis_time, scheme: QUICKNET.scheme }, v1: 'moonmark-receipt/1 receipts have no beacon and stay valid', key_id: 'first 16 hex of SHA-256 of the raw public key', keys: '/v1/keys', sign: 'POST /v1/sign {"sha256":"<hex>"}', verify: 'POST /v1/verify {"receipt":{...}}' },
   license: 'MIT',
 };
 
@@ -409,7 +409,7 @@ function checkReceipt(r: Receipt, sha256: unknown, env: Env) {
     if (want !== r.sha256) out = { valid: false, reason: 'content_mismatch' };
   }
   const { not_before_unix_ns, beacon_round, post_quantum, ...rest } = out;
-  return { ...rest, ...(out.valid ? { moonmark: r.moonmark, utc: unixNsToIso(BigInt(r.unix_ns)), key_id: r.key_id, ...(post_quantum !== undefined ? { signatures: post_quantum ? ['Ed25519', PQ_ALG] : ['Ed25519'], post_quantum } : { signatures: ['Ed25519'] }), ...(not_before_unix_ns ? { not_before: { utc: unixNsToIso(BigInt(not_before_unix_ns)), unix_ns: not_before_unix_ns, beacon: BEACON_NETWORK, round: beacon_round } } : {}) } : {}) };
+  return { ...rest, ...(out.valid ? { moonmark: r.moonmark, utc: unixNsToIso(BigInt(r.unix_ns)), key_id: r.key_id, ...(post_quantum !== undefined ? { signatures: post_quantum ? ['Ed25519', PQ_OF[r.receipt]] : ['Ed25519'], post_quantum } : { signatures: ['Ed25519'] }), ...(not_before_unix_ns ? { not_before: { utc: unixNsToIso(BigInt(not_before_unix_ns)), unix_ns: not_before_unix_ns, beacon: BEACON_NETWORK, round: beacon_round } } : {}) } : {}) };
 }
 
 /** JSON with keys sorted at every level, so the signed bytes are the same everywhere. */
@@ -481,7 +481,7 @@ async function signNow(env: Env, sha: string, at?: bigint, who: Who = { registra
     env.DEFER(checkpointSoon(T, S, nowUnixNs, A).catch(() => null));   // locks recent receipts on the XRP Ledger about once a minute
     tideline.checkpoint = 'within about a minute';
   }
-  const signed_url = MARK_BASE + moonmarkPath(mark) + `?s=${receipt.sha256}&u=${receipt.unix_ns}&k=${receipt.key_id}` + (receipt.beacon ? `&r=${receipt.beacon.round}&b=${receipt.beacon.signature}` : '') + (receipt.pq ? `&q=${receipt.pq.key_id}` : '') + `&g=${receipt.signature}`;
+  const signed_url = MARK_BASE + moonmarkPath(mark) + `?s=${receipt.sha256}&u=${receipt.unix_ns}&k=${receipt.key_id}` + (receipt.beacon ? `&r=${receipt.beacon.round}&b=${receipt.beacon.signature}` : '') + (receipt.pq ? `&q=${receipt.pq.key_id}` + (receipt.pq.alg === PQ_ALG_87 ? '&qa=87' : '') : '') + `&g=${receipt.signature}`;
   let registration: Record<string, unknown> | null = null;
   if (env.REGISTRY) {
     try {
@@ -1172,9 +1172,9 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
         const keys = [
           ...(env.SIGNER ? [env.SIGNER.info()] : []),
           ...(env.SIGNER?.pq ? [env.SIGNER.pq.info()] : []),
-          ...Object.entries(env.RETIRED_KEYS ?? {}).map(([key_id, public_key]) => ({ key_id, alg: Buffer.from(public_key, 'base64url').length === 32 ? 'Ed25519' : PQ_ALG, public_key, status: 'retired' })),
+          ...Object.entries(env.RETIRED_KEYS ?? {}).map(([key_id, public_key]) => ({ key_id, alg: algOfKey(public_key) ?? 'unknown', public_key, status: 'retired' })),
         ];
-        return json({ receipt: env.SIGNER?.pq ? RECEIPT_V3 : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPT_VERSIONS, keys, signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPT_VERSIONS, keys, signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
       }
 
       case path === `/${API_VERSION}/api-keys`: {
@@ -1260,7 +1260,7 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
           policy: TSA_POLICY,
           signature: 'ECDSA P-256 with SHA-256',
           certificates: '/v1/tsa/certs.pem',
-          moon: 'For SHA-256 requests Moon also signs a Moonmark (Ed25519 + ML-DSA-65) for the same moment, logs it on the Tideline, and puts its link in the token (extension ' + TSA_EXT_MOONMARK + ') and the X-Moon-Url header.',
+          moon: 'For SHA-256 requests Moon also signs a Moonmark (Ed25519 + ML-DSA) for the same moment, logs it on the Tideline, and puts its link in the token (extension ' + TSA_EXT_MOONMARK + ') and the X-Moon-Url header.',
           example: 'openssl ts -query -data file -sha256 -cert -out req.tsq && curl -s -H "Content-Type: application/timestamp-query" --data-binary @req.tsq https://api.moon369.org/v1/tsa -o resp.tsr',
         }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
 

@@ -5,14 +5,26 @@
 import { verifyAsync } from '@noble/ed25519';
 import { bls12_381 as bls } from '@noble/curves/bls12-381.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
+import { ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { toMoon, formatMoonmark } from './moon.js';
 
 export const RECEIPT_V1 = 'moonmark-receipt/1';
 export const RECEIPT_V2 = 'moonmark-receipt/2';
 export const RECEIPT_V3 = 'moonmark-receipt/3';
-export const RECEIPT_VERSION = RECEIPT_V3;
+/** v4: Ed25519 + ML-DSA-87, the post-quantum parameter set NSA's CNSA 2.0 requires. */
+export const RECEIPT_V4 = 'moonmark-receipt/4';
+export const RECEIPT_VERSION = RECEIPT_V4;
+/** v3's post-quantum algorithm. */
 export const PQ_ALG = 'ML-DSA-65';
+/** v4's post-quantum algorithm. */
+export const PQ_ALG_87 = 'ML-DSA-87';
+export type PqAlg = typeof PQ_ALG | typeof PQ_ALG_87;
+const PQ_OF: Record<string, PqAlg> = { [RECEIPT_V3]: PQ_ALG, [RECEIPT_V4]: PQ_ALG_87 };
+const PQ_LEN: Record<PqAlg, number> = { [PQ_ALG]: 1952, [PQ_ALG_87]: 2592 };
+/** Check an ML-DSA signature with the parameter set its algorithm names (tides, checkpoints and receipts). */
+export function verifyPq(alg: string | undefined, sig: Uint8Array, msg: Uint8Array, pub: Uint8Array): boolean {
+  try { return (alg === PQ_ALG_87 ? ml_dsa87 : ml_dsa65).verify(sig, msg, pub); } catch { return false; }
+}
 
 /** drand quicknet (League of Entropy): the public randomness beacon in v2 receipts. */
 export const QUICKNET = {
@@ -43,14 +55,14 @@ export function verifyBeacon(b: { round: unknown; signature: unknown }, chain: B
 export const KEYS_URL = 'https://api.moon369.org/v1/keys';
 
 export interface Receipt {
-  receipt: typeof RECEIPT_V1 | typeof RECEIPT_V2 | typeof RECEIPT_V3;
+  receipt: typeof RECEIPT_V1 | typeof RECEIPT_V2 | typeof RECEIPT_V3 | typeof RECEIPT_V4;
   sha256: string;
   moonmark: string;
   unix_ns: string;
   key_id: string;
   beacon?: Beacon;
-  /** v3: post-quantum signature (ML-DSA-65) over the same bytes. */
-  pq?: { alg: typeof PQ_ALG; key_id: string; signature?: string };
+  /** v3, v4: post-quantum signature (ML-DSA-65 in v3, ML-DSA-87 in v4) over the same bytes. */
+  pq?: { alg: PqAlg; key_id: string; signature?: string };
   signature: string;
 }
 
@@ -75,8 +87,9 @@ export function b64urlToBytes(s: string): Uint8Array {
 /** The exact bytes Moon signs: one field per line, fixed order. */
 export const signedBytes = (r: Omit<Receipt, 'signature'>): Uint8Array =>
   enc.encode([r.receipt, 'sha256:' + r.sha256, r.moonmark, r.unix_ns, r.key_id,
-    ...((r.receipt === RECEIPT_V2 || r.receipt === RECEIPT_V3) && r.beacon ? [`${r.beacon.network}:${r.beacon.round}:${r.beacon.signature}`] : []),
-    ...(r.receipt === RECEIPT_V3 && r.pq ? [`ml-dsa-65:${r.pq.key_id}`] : [])].join('\n'));
+    ...(r.receipt !== RECEIPT_V1 && r.beacon ? [`${r.beacon.network}:${r.beacon.round}:${r.beacon.signature}`] : []),
+    ...(r.receipt === RECEIPT_V3 && r.pq ? [`ml-dsa-65:${r.pq.key_id}`] : []),
+    ...(r.receipt === RECEIPT_V4 && r.pq ? [`ml-dsa-87:${r.pq.key_id}`] : [])].join('\n'));
 
 /** SHA-256 of bytes or text, as lowercase hex. This is the fingerprint Moon signs. */
 export async function fingerprint(data: ArrayBuffer | ArrayBufferView | Blob | string): Promise<string> {
@@ -111,11 +124,12 @@ export interface VerifyOptions {
 export async function verify(receipt: unknown, opts: VerifyOptions = {}): Promise<VerifyResult> {
   const r = receipt as Partial<Receipt> | null;
   if (!r || typeof r !== 'object') return { valid: false, reason: 'not_a_receipt' };
-  if (r.receipt !== RECEIPT_V1 && r.receipt !== RECEIPT_V2 && r.receipt !== RECEIPT_V3) return { valid: false, reason: 'unknown_version' };
+  if (r.receipt !== RECEIPT_V1 && r.receipt !== RECEIPT_V2 && r.receipt !== RECEIPT_V3 && r.receipt !== RECEIPT_V4) return { valid: false, reason: 'unknown_version' };
+  const hybrid = r.receipt === RECEIPT_V3 || r.receipt === RECEIPT_V4;
   const b = r.beacon;
   const beaconOk = !!b && typeof b === 'object' && b.network === 'drand-quicknet' && Number.isSafeInteger(b.round) && typeof b.signature === 'string';
   if (r.receipt === RECEIPT_V2 && !beaconOk) return { valid: false, reason: 'malformed' };
-  if (r.receipt === RECEIPT_V3 && ((b !== undefined && !beaconOk) || !r.pq || r.pq.alg !== PQ_ALG || typeof r.pq.key_id !== 'string' || (r.pq.signature !== undefined && typeof r.pq.signature !== 'string')))
+  if (hybrid && ((b !== undefined && !beaconOk) || !r.pq || r.pq.alg !== PQ_OF[r.receipt] || typeof r.pq.key_id !== 'string' || (r.pq.signature !== undefined && typeof r.pq.signature !== 'string')))
     return { valid: false, reason: 'malformed' };
   if (typeof r.sha256 !== 'string' || !HEX64.test(r.sha256) || typeof r.moonmark !== 'string' || typeof r.unix_ns !== 'string' ||
       !/^-?\d+$/.test(r.unix_ns) || typeof r.key_id !== 'string' || typeof r.signature !== 'string')
@@ -126,17 +140,17 @@ export async function verify(receipt: unknown, opts: VerifyOptions = {}): Promis
   let ok = false;
   const body = { receipt: r.receipt, sha256: r.sha256, moonmark: r.moonmark, unix_ns: r.unix_ns, key_id: r.key_id,
     ...(r.receipt !== RECEIPT_V1 && b ? { beacon: b } : {}),
-    ...(r.receipt === RECEIPT_V3 ? { pq: { alg: PQ_ALG, key_id: r.pq!.key_id } } : {}) } as Omit<Receipt, 'signature'>;
+    ...(hybrid ? { pq: { alg: PQ_OF[r.receipt], key_id: r.pq!.key_id } } : {}) } as Omit<Receipt, 'signature'>;
   try { ok = await verifyAsync(b64urlToBytes(r.signature), signedBytes(body), b64urlToBytes(pk)); } catch { ok = false; }
   if (!ok) return { valid: false, reason: 'bad_signature' };
   let post_quantum: boolean | undefined;
-  if (r.receipt === RECEIPT_V3) {
+  if (hybrid) {
     post_quantum = false;
     if (r.pq!.signature !== undefined) {
       const ppk = keys[r.pq!.key_id];
       if (!ppk) return { valid: false, reason: 'unknown_key' };
-      let pqOk = false;
-      try { pqOk = ml_dsa65.verify(b64urlToBytes(r.pq!.signature), signedBytes(body), b64urlToBytes(ppk)); } catch { pqOk = false; }
+      const alg = PQ_OF[r.receipt], pub = b64urlToBytes(ppk);
+      const pqOk = pub.length === PQ_LEN[alg] && verifyPq(alg, b64urlToBytes(r.pq!.signature), signedBytes(body), pub);
       if (!pqOk) return { valid: false, reason: 'bad_pq_signature' };
       post_quantum = true;
     }

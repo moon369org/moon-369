@@ -33,7 +33,7 @@
     var cards = [];
     cards.push(card(health && health.ok ? 'ok' : 'bad', 'API', health ? health.ms + ' ms' : 'No answer', 'api.moon369.org, from your browser'));
     if (s) {
-      cards.push(card(s.signing.ok ? 'ok' : 'bad', 'SIGNING', s.signing.ok ? (s.signing.mode === 'hybrid' ? 'Ed25519 + ML-DSA-65' : 'Ed25519') : esc(s.signing.error), s.signing.ok ? s.signing.keys.map(function (k) { return k.alg + ' ' + k.key_id; }).join(' · ') : ''));
+      cards.push(card(s.signing.ok ? 'ok' : 'bad', 'SIGNING', s.signing.ok ? (s.signing.mode === 'hybrid' ? s.signing.keys.map(function (k) { return k.alg; }).join(' + ') : 'Ed25519') : esc(s.signing.error), s.signing.ok ? s.signing.keys.map(function (k) { return k.alg + ' ' + k.key_id; }).join(' · ') : ''));
       cards.push(card(s.beacon.ok ? (s.beacon.age_s > 30 ? 'warn' : 'ok') : 'bad', 'DRAND BEACON', s.beacon.ok ? 'Round ' + Number(s.beacon.round).toLocaleString('en-US') : esc(s.beacon.error), s.beacon.ok ? s.beacon.age_s + ' s old · proves nothing is signed in advance' : ''));
       cards.push(card(s.timestamps.ok ? 'ok' : 'bad', 'TIMESTAMPS', s.timestamps.ok ? 'RFC 3161' : esc(s.timestamps.error), s.timestamps.ok ? 'For PDFs, code signing and Content Credentials' : ''));
       var t = s.tideline;

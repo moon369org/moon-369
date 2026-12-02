@@ -174,7 +174,7 @@
         '<td><span class="tl-st">' + CHECK + '<span>' + esc(T('Sealed')) + '</span></span></td></tr>';
     }).join('');
     ab.innerHTML = S.tides.map(function (t) {
-      return '<tr><td translate="no">' + esc(t.lune) + '</td><td title="' + esc(t.root) + '">' + esc(short(t.root)) + '</td><td class="tl-hide">' + esc(short(t.prev)) + '</td><td class="tl-hide">' + (t.pq ? 'Ed25519 + ML-DSA-65' : 'Ed25519') + '</td></tr>';
+      return '<tr><td translate="no">' + esc(t.lune) + '</td><td title="' + esc(t.root) + '">' + esc(short(t.root)) + '</td><td class="tl-hide">' + esc(short(t.prev)) + '</td><td class="tl-hide">' + (t.pq ? 'Ed25519 + ' + esc(t.pq.alg || 'ML-DSA') : 'Ed25519') + '</td></tr>';
     }).join('');
   }
 

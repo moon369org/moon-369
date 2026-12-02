@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, createHash } from 'node:crypto';
+import { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { Signer, PqSigner } from '../../../api/src/receipt.js';
 import * as TL from '../../../api/src/tideline.js';
 import { randomBytes } from 'node:crypto';
@@ -70,7 +71,7 @@ describe('signed Moonmarks', () => {
   it('verifies a receipt Moon signed, offline', async () => {
     const sha = await fingerprint('hello moon');
     const ns = 1_794_682_325_123_456_789n;
-    const r = signer.sign(sha, api.formatMoonmark(api.toMoon(ns)), ns);
+    const r = await signer.sign(sha, api.formatMoonmark(api.toMoon(ns)), ns);
     const out = await verify(r, { keys });
     expect(out).toMatchObject({ valid: true, moonmark: r.moonmark, key_id: info.key_id });
     expect(await verify(r, { keys, content: 'hello moon' })).toMatchObject({ valid: true });
@@ -80,13 +81,13 @@ describe('signed Moonmarks', () => {
 
   it('catches tampering', async () => {
     const ns = 1_794_682_325_123_456_789n;
-    const r = signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns);
+    const r = await signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns);
     expect(await verify({ ...r, sha256: 'b'.repeat(64) }, { keys })).toEqual({ valid: false, reason: 'bad_signature' });
     expect(await verify({ ...r, unix_ns: (ns + 1n).toString() }, { keys })).toEqual({ valid: false, reason: 'bad_signature' });
     expect(await verify(r, { keys: {} })).toEqual({ valid: false, reason: 'unknown_key' });
     expect(await verify({ ...r, receipt: 'x' }, { keys })).toEqual({ valid: false, reason: 'unknown_version' });
     expect(await verify(null, { keys })).toEqual({ valid: false, reason: 'not_a_receipt' });
-    const forged = signer.sign('a'.repeat(64), '1928.01.01 00:00:00.000000000', ns);
+    const forged = await signer.sign('a'.repeat(64), '1928.01.01 00:00:00.000000000', ns);
     expect(await verify(forged, { keys })).toEqual({ valid: false, reason: 'moonmark_mismatch' });
   });
 });
@@ -99,16 +100,16 @@ describe('v2 receipts with a drand beacon', () => {
   const nb = (1687506816n + 37n * 3n) * 1_000_000_000n;
   const ns = nb + 2_000_000_000n;
   it('verifies offline and reports not_before', async () => {
-    const r = signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, B);
+    const r = await signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, B);
     expect(await verify(r, { keys, beaconChain: CHAIN })).toMatchObject({ valid: true, not_before: { unix_ns: nb, round: 38 } });
   });
   it('catches a fake beacon and backdating', async () => {
-    const fake = signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, { ...B, round: 39 });
+    const fake = await signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, { ...B, round: 39 });
     expect(await verify(fake, { keys, beaconChain: CHAIN })).toEqual({ valid: false, reason: 'bad_beacon' });
     const early = nb - 60_000_000_000n;
-    const back = signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(early)), early, B);
+    const back = await signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(early)), early, B);
     expect(await verify(back, { keys, beaconChain: CHAIN })).toEqual({ valid: false, reason: 'beacon_after_moment' });
-    const r = signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, B);
+    const r = await signer.sign('a'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, B);
     expect(await verify(r, { keys })).toEqual({ valid: false, reason: 'bad_beacon' });
   });
 });
@@ -119,12 +120,39 @@ describe('hybrid v3 receipts', () => {
   const keys = { [signer.keyId]: signer.info().public_key, [pq.keyId]: pq.info().public_key };
   const ns = 1_794_682_325_123_456_789n;
   it('verifies both signatures offline', async () => {
-    const r = signer.sign('e'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, null);
+    const r = await signer.sign('e'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, null);
     expect(await verify(r, { keys })).toMatchObject({ valid: true, post_quantum: true });
     const bad = { ...r, pq: { ...r.pq!, signature: r.pq!.signature!.replace(/^./, (c) => (c === 'A' ? 'B' : 'A')) } };
     expect(await verify(bad, { keys })).toEqual({ valid: false, reason: 'bad_pq_signature' });
     const { signature: _s, ...short } = r.pq!;
     expect(await verify({ ...r, pq: short }, { keys })).toMatchObject({ valid: true, post_quantum: false });
+  });
+});
+
+describe('v4 receipts (ML-DSA-87, CNSA 2.0)', () => {
+  const k = ml_dsa87.keygen(new Uint8Array(randomBytes(32)));
+  const pub = Buffer.from(k.publicKey).toString('base64url');
+  const keyId = createHash('sha256').update(k.publicKey).digest('hex').slice(0, 16);
+  const pq87 = { keyId, info: () => ({ key_id: keyId, alg: 'ML-DSA-87' as const, public_key: pub, status: 'active' as const }), sign: (b: Uint8Array) => Buffer.from(ml_dsa87.sign(b, k.secretKey)).toString('base64url') };
+  const signer = new Signer(generateKeyPairSync('ed25519').privateKey, pq87);
+  const keys = { [signer.keyId]: signer.info().public_key, [keyId]: pub };
+  const ns = 1_794_682_325_123_456_789n;
+  it('verifies offline, and relabelling it as v3 fails', async () => {
+    const r = await signer.sign('f'.repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, null);
+    expect(r.receipt).toBe('moonmark-receipt/4');
+    expect(await verify(r, { keys })).toMatchObject({ valid: true, post_quantum: true });
+    expect((await verify({ ...r, receipt: 'moonmark-receipt/3', pq: { ...r.pq!, alg: 'ML-DSA-65' } }, { keys })).valid).toBe(false);
+    const { signature: _s, ...short } = r.pq!;
+    expect(await verify({ ...r, pq: short }, { keys })).toMatchObject({ valid: true, post_quantum: false });
+  });
+  it('signs and checks tides with ML-DSA-87', async () => {
+    const store = TL.memoryStore();
+    const l = TL.luneOf(1_794_682_325_000_000_000n);
+    const n = TL.luneStartNs(l) + 1000n;
+    const r = await signer.sign('1'.repeat(64), api.formatMoonmark(api.toMoon(n)), n, null); await TL.record(store, r);
+    const [tide] = await TL.sealDue(store, signer, TL.luneEndNs(l));
+    expect((tide as any).pq.alg).toBe('ML-DSA-87');
+    expect(await verifyTide(tide as any, keys)).toBe(true);
   });
 });
 
@@ -136,7 +164,7 @@ describe('Tideline checks', () => {
     const store = TL.memoryStore();
     const l = TL.luneOf(1_794_682_325_000_000_000n);
     const rs = [];
-    for (let i = 0; i < 5; i++) { const ns = TL.luneStartNs(l) + BigInt(i + 1) * 1000n; const r = sg.sign(String(i).repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, null); rs.push(r); await TL.record(store, r); }
+    for (let i = 0; i < 5; i++) { const ns = TL.luneStartNs(l) + BigInt(i + 1) * 1000n; const r = await sg.sign(String(i).repeat(64), api.formatMoonmark(api.toMoon(ns)), ns, null); rs.push(r); await TL.record(store, r); }
     const [tide] = await TL.sealDue(store, sg, TL.luneEndNs(l));
     expect(await verifyTide(tide as any, keys)).toBe(true);
     expect(await verifyTide({ ...(tide as any), size: 6 }, keys)).toBe(false);

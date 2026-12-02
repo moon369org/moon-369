@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, createHash } from 'node:crypto';
+import { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { Signer, PqSigner, verifyReceipt } from '../src/receipt';
 import { roundTimeNs, type Chain } from '../src/beacon';
 import { handle, type Env } from '../src/index';
@@ -44,11 +45,43 @@ describe('hybrid v3 receipts (Ed25519 + ML-DSA-65)', () => {
     const k: any = await (await handle(new Request('https://api.example.org/v1/keys'), env)).json();
     expect(k.signing).toBe('hybrid');
     expect(k.keys.map((x: any) => x.alg)).toEqual(['Ed25519', 'ML-DSA-65']);
-    expect(k.receipts_accepted).toEqual(['moonmark-receipt/1', 'moonmark-receipt/2', 'moonmark-receipt/3']);
+    expect(k.receipts_accepted).toEqual(['moonmark-receipt/1', 'moonmark-receipt/2', 'moonmark-receipt/3', 'moonmark-receipt/4']);
     const s: any = await (await handle(new Request('https://api.example.org/v1/sign', { method: 'POST', body: JSON.stringify({ sha256: 'd'.repeat(64) }) }), env)).json();
     expect(s.receipt.receipt).toBe('moonmark-receipt/3');
     expect(s.signed_url).toContain('&q=' + pq.keyId);
     const v: any = await (await handle(new Request('https://api.example.org/v1/verify', { method: 'POST', body: JSON.stringify({ receipt: s.receipt }) }), env)).json();
+    expect(v).toMatchObject({ valid: true, post_quantum: true, signatures: ['Ed25519', 'ML-DSA-65'] });
+  });
+});
+
+describe('v4 receipts (Ed25519 + ML-DSA-87, CNSA 2.0) through the API', () => {
+  const k87 = ml_dsa87.keygen(new Uint8Array(randomBytes(32)));
+  const pub = Buffer.from(k87.publicKey).toString('base64url');
+  const keyId = createHash('sha256').update(k87.publicKey).digest('hex').slice(0, 16);
+  const pq87 = { keyId, info: () => ({ key_id: keyId, alg: 'ML-DSA-87' as const, public_key: pub, status: 'active' as const }), sign: async (b: Uint8Array) => Buffer.from(ml_dsa87.sign(b, k87.secretKey)).toString('base64url') };
+  const signer = new Signer(generateKeyPairSync('ed25519').privateKey, pq87);
+  it('/v1/keys says v4, /v1/sign issues v4 with a short link that keeps the algorithm, /v1/verify and evidence check both', async () => {
+    const env: Env = { SIGNER: signer, BEACON: async () => B, BEACON_CHAIN: CHAIN };
+    const k: any = await (await handle(new Request('https://api.example.org/v1/keys'), env)).json();
+    expect(k.receipt).toBe('moonmark-receipt/4');
+    expect(k.keys.map((x: any) => x.alg)).toEqual(['Ed25519', 'ML-DSA-87']);
+    const s: any = await (await handle(new Request('https://api.example.org/v1/sign', { method: 'POST', body: JSON.stringify({ sha256: 'd'.repeat(64) }) }), env)).json();
+    expect(s.receipt.receipt).toBe('moonmark-receipt/4');
+    expect(s.signed_url).toContain('&q=' + keyId + '&qa=87');
+    const v: any = await (await handle(new Request('https://api.example.org/v1/verify', { method: 'POST', body: JSON.stringify({ receipt: s.receipt }) }), env)).json();
+    expect(v).toMatchObject({ valid: true, post_quantum: true, signatures: ['Ed25519', 'ML-DSA-87'] });
+    const { signature: _d, ...short } = s.receipt.pq;
+    const v2: any = await (await handle(new Request('https://api.example.org/v1/verify', { method: 'POST', body: JSON.stringify({ receipt: { ...s.receipt, pq: short } }) }), env)).json();
+    expect(v2).toMatchObject({ valid: true, post_quantum: false });
+  });
+  it('old ML-DSA-65 receipts stay valid next to it (retired key)', async () => {
+    const old = new PqSigner(new Uint8Array(randomBytes(32)));
+    const oldSigner = new Signer(generateKeyPairSync('ed25519').privateKey, old);
+    const r = await oldSigner.sign('e'.repeat(64), formatMoonmark(toMoon(1_794_682_325_000_000_000n)), 1_794_682_325_000_000_000n, null);
+    const env: Env = { SIGNER: signer, RETIRED_KEYS: { [oldSigner.keyId]: oldSigner.info().public_key, [old.keyId]: old.info().public_key } };
+    const k: any = await (await handle(new Request('https://api.example.org/v1/keys'), env)).json();
+    expect(k.keys.filter((x: any) => x.status === 'retired').map((x: any) => x.alg).sort()).toEqual(['Ed25519', 'ML-DSA-65']);
+    const v: any = await (await handle(new Request('https://api.example.org/v1/verify', { method: 'POST', body: JSON.stringify({ receipt: r }) }), env)).json();
     expect(v).toMatchObject({ valid: true, post_quantum: true, signatures: ['Ed25519', 'ML-DSA-65'] });
   });
 });

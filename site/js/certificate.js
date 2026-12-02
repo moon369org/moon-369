@@ -46,7 +46,7 @@
       ['MASTER FILE', '<span class="nc-hash">' + c.master + '</span>'],
       ['MASTER SIGNED', esc(mk[0]) + '<span class="nc-dim">' + mk[1] + '</span> <span class="nc-dim">· ' + utc(d.master.receipt) + '</span>'],
       ['CERTIFICATE SIGNED', esc(sk[0]) + '<span class="nc-dim">' + sk[1] + '</span> <span class="nc-dim">· ' + utc(d.cert.receipt) + '</span>'],
-      ['SIGNED BY', 'Moon · Ed25519 key ' + d.cert.receipt.key_id + (d.cert.receipt.pq ? ' + ML-DSA-65' : '')],
+      ['SIGNED BY', 'Moon · Ed25519 key ' + d.cert.receipt.key_id + (d.cert.receipt.pq ? ' + ' + d.cert.receipt.pq.alg : '')],
     ].filter(Boolean);
     return '<article class="nc nc-coa" data-ca-cert>' +
       '<div class="nc-top">' + LOGO + '<div class="nc-kind">CERTIFICATE OF AUTHENTICITY</div></div>' +

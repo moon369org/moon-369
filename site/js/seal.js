@@ -183,7 +183,7 @@
       .then(function () { if (alive()) check('Fingerprint', rc.sha256.slice(0, 10) + '…' + rc.sha256.slice(-6)); return wait(200); })
       .then(function () { if (alive() && rc.beacon) check('Not before', 'drand round ' + Number(rc.beacon.round).toLocaleString('en-US')); return wait(200); })
       .then(function () { if (alive()) check('Ed25519', 'key ' + rc.key_id); return wait(200); })
-      .then(function () { if (alive() && rc.pq) check('ML-DSA-65', 'post-quantum'); return wait(200); })
+      .then(function () { if (alive() && rc.pq) check(rc.pq.alg, 'post-quantum'); return wait(200); })
       .then(function () { var tl = s.tideline; if (alive() && tl) check('Tideline', 'in Moon\u2019s public log'); return wait(320); })
       .then(function () {
         if (!alive()) return;
@@ -253,7 +253,7 @@
     font(400, 26, '"JetBrains Mono", monospace'); c.fillText('S I G N E D   M O O N M A R K', W / 2, 96);
     c.fillStyle = INK; font(400, 52, '"JetBrains Mono", monospace'); c.fillText(rc.moonmark, W / 2, 860);
     c.fillStyle = '#B9B6AE'; font(400, 26, '"JetBrains Mono", monospace');
-    var algs = rc.pq ? 'Ed25519 + ML-DSA-65' : 'Ed25519';
+    var algs = rc.pq ? 'Ed25519 + ' + rc.pq.alg : 'Ed25519';
     c.fillText('SHA-256 ' + rc.sha256.slice(0, 16) + '…', W / 2, 920);
     c.fillText(algs + (rc.beacon ? '  ·  drand ' + rc.beacon.round : ''), W / 2, 962);
     // QR

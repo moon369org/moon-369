@@ -5,8 +5,7 @@
  */
 import { sha256 } from '@noble/hashes/sha2.js';
 import { verifyAsync } from '@noble/ed25519';
-import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { signedBytes, b64urlToBytes, type Receipt, type KeySet } from './receipt.js';
+import { signedBytes, b64urlToBytes, verifyPq, type PqAlg, type Receipt, type KeySet } from './receipt.js';
 
 const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const bytesOf = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
@@ -16,7 +15,7 @@ const enc = new TextEncoder();
 export interface Tide {
   tideline: 'tideline/1'; lune: string; lune_index: number; size: number; root: string; prev: string | null;
   ends_unix_ns: string; sealed_unix_ns: string; key_id: string; signature: string;
-  pq?: { alg: 'ML-DSA-65'; key_id: string; signature: string };
+  pq?: { alg: PqAlg; key_id: string; signature: string };
   anchor?: { network: 'xrpl'; tx: string; ledger_index?: number; explorer: string } | null; hash: string;
 }
 
@@ -51,7 +50,7 @@ export async function verifyTide(t: Tide, keys: KeySet): Promise<boolean> {
   try { if (!(await verifyAsync(b64urlToBytes(t.signature), bytes, b64urlToBytes(pk)))) return false; } catch { return false; }
   if (!t.pq) return true;
   const ppk = keys[t.pq.key_id]; if (!ppk) return false;
-  try { return ml_dsa65.verify(b64urlToBytes(t.pq.signature), bytes, b64urlToBytes(ppk)); } catch { return false; }
+  return verifyPq(t.pq.alg, b64urlToBytes(t.pq.signature), bytes, b64urlToBytes(ppk));
 }
 
 /** Merkle root (RFC 9162) of a list of leaf hashes. Empty list: SHA-256 of nothing. */

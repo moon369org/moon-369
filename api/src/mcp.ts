@@ -106,7 +106,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'verify_receipt', title: 'Verify a Moonmark receipt',
-    description: 'Check a Moonmark receipt: its signatures (Ed25519 and ML-DSA-65), its drand beacon and, if you give it, that it matches a fingerprint.',
+    description: 'Check a Moonmark receipt: its signatures (Ed25519 and ML-DSA), its drand beacon and, if you give it, that it matches a fingerprint.',
     inputSchema: { type: 'object', required: ['receipt'], properties: { receipt: { type: 'object', description: 'The receipt JSON as returned when signing' }, sha256: s('Optional fingerprint the receipt should cover') } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     call: (a) => ({ method: 'POST', path: '/v1/verify', body: { receipt: a.receipt, ...(a.sha256 ? { sha256: a.sha256 } : {}) } }),

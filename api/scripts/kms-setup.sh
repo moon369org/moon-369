@@ -9,7 +9,7 @@
 # variables to paste into Vercel. Nothing secret is written to disk. Private keys never leave KMS.
 set -euo pipefail
 REGION="${1:-us-west-2}"
-ED_ALIAS="alias/moon-ed25519"; PQ_ALIAS="alias/moon-mldsa65"; USER_NAME="moon-signer"
+ED_ALIAS="alias/moon-ed25519"; PQ_ALIAS="alias/moon-mldsa87"; USER_NAME="moon-signer"
 export AWS_DEFAULT_REGION="$REGION"
 
 key_for_alias() { aws kms describe-key --key-id "$1" --query KeyMetadata.Arn --output text 2>/dev/null || true; }
@@ -30,9 +30,9 @@ raw_pub() { # $1 arn, $2 byte length -> base64url of the raw public key (the tai
 }
 
 ED_ARN="$(make_key "$ED_ALIAS" ECC_NIST_EDWARDS25519 'Moon receipts: Ed25519 signing key')"
-PQ_ARN="$(make_key "$PQ_ALIAS" ML_DSA_65 'Moon receipts: ML-DSA-65 post-quantum signing key')"
+PQ_ARN="$(make_key "$PQ_ALIAS" ML_DSA_87 'Moon receipts: ML-DSA-87 post-quantum signing key (CNSA 2.0)')"
 ED_PUB="$(raw_pub "$ED_ARN" 32)"
-PQ_PUB="$(raw_pub "$PQ_ARN" 1952)"
+PQ_PUB="$(raw_pub "$PQ_ARN" 2592)"
 
 # A test signature from each key, so a wrong algorithm shows up now rather than in production.
 MSG="$(printf 'moon kms check' | base64)"
