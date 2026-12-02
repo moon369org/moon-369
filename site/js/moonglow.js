@@ -17,7 +17,7 @@
   if (window.__moonglow) return; window.__moonglow = true;
   var INK = '233,228,216';
   // Paste MoonDebug into the browser console to see how the moon was drawn here.
-  window.MoonDebug = window.MoonDebug || { version: '2026-12-02d' };
+  window.MoonDebug = window.MoonDebug || { version: '2026-12-02e' };
   var SCALE = 1.9; // canvas size relative to the moon, so the glow has room to fade out
   function wave(t, s) { return Math.sin(t * 0.31 + s) * 0.55 + Math.sin(t * 0.173 + s * 2.1) * 0.3 + Math.sin(t * 0.071 + s * 3.7) * 0.15; }
 
@@ -105,7 +105,7 @@
     if (!isFinite(tilt)) tilt = 0;
     var tc = Math.cos((tilt || 0) * Math.PI / 180), ts = Math.sin((tilt || 0) * Math.PI / 180);
     var cvs = document.createElement('canvas'); cvs.width = cvs.height = W;
-    var c = cvs.getContext('2d'), img = c.createImageData(W, W), d = img.data;
+    var c = cvs.getContext('2d', { willReadFrequently: true }), img = c.createImageData(W, W), d = img.data;
     var e = 2 * Math.PI * f, sx = Math.sin(e), sz = -Math.cos(e);
     var ink = INK.split(',').map(Number); var badLum = 0;
     var y0 = Math.max(0, Math.floor(cy - R - 1)), y1 = Math.min(W, Math.ceil(cy + R + 1));
