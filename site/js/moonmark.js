@@ -165,7 +165,7 @@
         var sb = root.querySelector('[data-mk-sig]'), btn1 = sb && sb.querySelector('.mk-sig-btn');
         if (sb && btn1 && !sb.querySelector('[data-mk-tl]')) {
           var tl = document.createElement('a'); tl.className = 'mk-sig-btn'; tl.setAttribute('data-mk-tl', ''); tl.href = '/tide/' + lune + '#e' + pr.index;
-          tl.textContent = 'SEE IT IN THE TIDELINE · TIDE ' + lune + ' · ENTRY ' + n.toLocaleString('en-US');
+          tl.textContent = 'SEE IT IN THE TIDELINE'; tl.title = 'Tide ' + lune + ', entry ' + n.toLocaleString('en-US');
           btn1.parentNode.insertBefore(tl, btn1);
         }
         steps.push(step(true, 'Written into the Tideline', 'Tide ' + lune + ', entry ' + n.toLocaleString('en-US') + ' · Moon&#39;s public log'));
@@ -194,14 +194,14 @@
     // Everything the link already carries is shown at once; only the verdict waits for Moon.
     box.className = 'mk-sig mk-sig-wait';
     box.innerHTML =
-      '<div class="mk-sig-h" data-mk-h>CHECKING SIGNATURE…</div>' +
+      '<div class="mk-sig-h" data-mk-h>' + SPIN + 'SIGNATURE</div>' +
       '<div class="mk-sig-p" data-mk-p>Moon signed this file fingerprint at this exact moment' + (nb ? ', after a public drand beacon that proves it couldn&#39;t have been signed any&nbsp;earlier' : '') + '. Checking the signature now.</div>' +
       '<div class="mk-sig-r"><span>SHA-256</span><b title="' + rc.sha256 + '">' + short + '</b></div>' +
       '<div class="mk-sig-r"><span>KEY</span><b>' + rc.key_id + ' · Ed25519</b></div>' +
       (rc.pq ? '<div class="mk-sig-r"><span>POST-QUANTUM</span><b>' + esc(rc.pq.alg) + ' · in the saved receipt</b></div>' : '') +
       (nb ? '<div class="mk-sig-r"><span style="display:inline-flex;align-items:center">NOT BEFORE<span class="mi"><button type="button" class="mi-b" aria-label="What NOT BEFORE means" aria-expanded="false" aria-describedby="mi-nb">i</button><span role="tooltip" id="mi-nb" class="mi-t">drand is public randomness from the League of Entropy, independent organizations including Cloudflare. A new value every 3 seconds that no one can predict. This receipt includes one, so it couldn&#39;t have been signed before that value existed.</span></span></span><b title="drand quicknet round ' + nb + '">' + roundUtc(nb) + '</b></div>' : '') +
-      '<label class="mk-sig-btn">VERIFY A FILE<input type="file" data-mk-file></label>' +
-      '<a class="mk-sig-btn" href="' + href + '" download="' + rc.moonmark.replace(/[^0-9.]+/g, '_') + '.moonmark.json">SAVE RECEIPT</a>' +
+      '<div class="mk-sig-acts"><label class="mk-sig-btn">VERIFY A FILE<input type="file" data-mk-file></label>' +
+      '<a class="mk-sig-btn" href="' + href + '" download="' + rc.moonmark.replace(/[^0-9.]+/g, '_') + '.moonmark.json">SAVE RECEIPT</a></div>' +
       '<div class="mk-sig-m" data-mk-match></div>';
     var inp = box.querySelector('[data-mk-file]'), out = box.querySelector('[data-mk-match]');
     inp.onchange = function () {
@@ -215,17 +215,21 @@
       }).catch(function () { out.textContent = 'Could not read that file.'; });
     };
     var hEl = box.querySelector('[data-mk-h]'), pEl = box.querySelector('[data-mk-p]');
+    verdict('wait');
     verifyEarly(rc).then(function (b) {
       if (!b || !b.valid) {
+        verdict('bad');
         box.className = 'mk-sig mk-sig-bad';
         hEl.textContent = 'SIGNATURE DOES NOT CHECK OUT';
         pEl.innerHTML = 'This link&#39;s receipt is not valid' + (b && b.reason ? ' (' + esc(b.reason) + ')' : '') + '. Do not rely on it.';
         return;
       }
+      if (new URLSearchParams(location.search).get('t') !== '1') verdict('ok');
       box.className = 'mk-sig mk-sig-ok';
       hEl.innerHTML = TICK + 'SIGNED · VERIFIED';
       pEl.innerHTML = 'Moon signed this file fingerprint at this exact moment. The signature checks out' + (b.not_before ? ', and a public drand beacon proves it couldn&#39;t have been signed any&nbsp;earlier' : '') + '.';
     }).catch(function () {
+      verdict('error');
       hEl.textContent = 'COULD NOT REACH MOON TO CHECK THE SIGNATURE';
       pEl.textContent = 'The details below come from the link. Try again in a moment.';
     });
@@ -235,6 +239,15 @@
   // proven to be the one Moon signed: checked in this browser when the site allows, otherwise by Moon.
   function linkedFile() { var f = new URLSearchParams(location.search).get('f') || ''; return /^https:\/\/\S+$/i.test(f) && f.length <= 1500 ? f : ''; }
   var MOON_ICON = '<svg viewBox="-80 -52 160 104" aria-hidden="true"><circle cx="-30" cy="0" r="46" fill="none" stroke="currentColor" stroke-width="10"/><circle cx="30" cy="0" r="46" fill="none" stroke="#0B0B0D" stroke-width="22"/><circle cx="30" cy="0" r="46" fill="none" stroke="currentColor" stroke-width="10"/><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.8" fill="none" stroke="#0B0B0D" stroke-width="22"/><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.8" fill="none" stroke="currentColor" stroke-width="10"/></svg>';
+  // The verdict, drawn exactly like the Verified by Moon badge that led here: a stamp, not a link.
+  var SPIN = '<span class="mk-spin" aria-hidden="true"></span>';
+  function verdict(state) {
+    var el = document.querySelector('[data-mk-vstamp]'); if (!el) return;
+    var ok = state === 'ok', wait = state === 'wait';
+    el.innerHTML = '<span class="mk-vs' + (ok ? ' ok' : wait ? '' : ' bad') + '" role="status" aria-label="' +
+      (ok ? 'Verified by Moon' : wait ? 'Moon is checking this receipt' : state === 'error' ? 'Not checked: Moon could not be reached' : 'Not verified') + '">' +
+      MOON_ICON + (wait ? SPIN + '<b>MOON</b>' : ok ? '<span class="mk-vs-ck" aria-hidden="true"></span><b>VERIFIED BY MOON</b>' : '<span class="mk-vs-x" aria-hidden="true">✕</span><b>' + (state === 'error' ? 'NOT CHECKED' : 'NOT VERIFIED') + '</b>') + '</span>';
+  }
   // Moon proves a file existed by a moment, not that it is new or the signer's own. So before calling a
   // linked file original, look for clues it existed earlier: dates inside it, the host's own date, a public
   // image library, or an earlier signing of it (or a look-alike) on Moon. Any clue more than 30 days before
@@ -370,6 +383,7 @@
       (post && !linkedFile() && (!rc || new URLSearchParams(location.search).get('t') === '1') ? '<div class="mk-noph" aria-hidden="true"><svg viewBox="-80 -52 160 104"><circle cx="-30" cy="0" r="46" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="30" cy="0" r="46" fill="none" stroke="currentColor" stroke-width="7"/></svg></div>' : '') +   // no photo: the Void circle, like the Moonlog
       (fresh ? '<div class="mk-l">JUST MARKED</div>' : '') +
       (note ? '<blockquote class="mk-q">' + esc(note) + '</blockquote>' : '') +
+      (rc ? '<div class="mk-vstamp" data-mk-vstamp></div>' : '') +
       (post ? '<div class="mk-ts" translate="no"><b>' + MMK + text(mk) + nsGroups(mk.ns) + '</b><span>' + esc(stamp) + '</span></div>' : '') +
       (ev ? '<div class="mk-cd" data-mk-cd><div class="mk-l" data-mk-cd-l>STARTS IN</div><div class="mk-cd-c" data-mk-cd-c></div></div>' +
         '<div class="mk-when"><span>YOUR LOCAL TIME</span><b>' + esc(local) + ' ' + esc(abbr) + '</b></div>' : '') +
@@ -473,10 +487,11 @@
     var q = function (sel) { return main.querySelector(sel); };
     if (rc && new URLSearchParams(location.search).get('t') === '1') {
       // A signed moment: Moon signed its exact Moonmark and its words. Check the words in the link are those words.
-      var pd2 = part(MMK + 'MOMENT PROOF', 'Checking the signature…', [q('[data-mk-sig]')]), q2 = new URLSearchParams(location.search);
+      var pd2 = part(MMK + 'MOMENT PROOF', SPIN, [q('[data-mk-sig]')]), q2 = new URLSearchParams(location.search);
       var stmt = 'moon-moment/1\n' + text(mkOf) + '.' + p(mkOf.ns, 9) + '\n' + (q2.get('n') || '');
       Promise.all([verifyEarly(rc), crypto.subtle.digest('SHA-256', new TextEncoder().encode(stmt))]).then(function (a) {
         var h = Array.from(new Uint8Array(a[1]), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+        verdict(a[0] && a[0].valid && h === rc.sha256 ? 'ok' : 'bad');
         pd2.querySelector('[data-fd-sub]').textContent = !(a[0] && a[0].valid) ? 'Signature does not check out' : h === rc.sha256 ? T2('✓ Words and time signed') : T2('Words changed since signing');
       }, function () { pd2.querySelector('[data-fd-sub]').textContent = 'Signed on Moon'; });
     } else if (rc) {
@@ -484,7 +499,7 @@
       var FILE = '<svg class="mk-fd-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
       // An image when it came from the app's camera (v=) or the linked file is a picture; any other signed file is a file.
       var isImg = !!new URLSearchParams(location.search).get('v') || /\.(png|jpe?g|gif|webp|avif|heic|heif|svg)(\?|#|$)/i.test(linkedFile());
-      var pd = part(isImg ? PHOTO + 'IMAGE PROOF' : FILE + 'FILE PROOF', 'Checking the signature…', [q('[data-mk-sig]')]);
+      var pd = part(isImg ? PHOTO + 'IMAGE PROOF' : FILE + 'FILE PROOF', SPIN, [q('[data-mk-sig]')]);
       verifyEarly(rc).then(function (v) { pd.querySelector('[data-fd-sub]').textContent = v && v.valid ? (new URLSearchParams(location.search).get('v') ? (function (d) { return d >= 0 ? T2('✓ Image signed {s} s after', { s: (d / 1000).toFixed(1) }) : T2('✓ Image signed {s} s before', { s: (-d / 1000).toFixed(1) }); })(Number(BigInt(rc.unix_ns) / 1000000n) - ms) : '✓ Verified on Moon') : 'Signature does not check out'; }, function () { pd.querySelector('[data-fd-sub]').textContent = 'Signed on Moon'; });
     }
     // The same living moon as the app, as it was at this moment.
