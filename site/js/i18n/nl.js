@@ -2022,6 +2022,22 @@
     "DOWNLOADS": "DOWNLOADS",
     "Add the badge →": "Badge toevoegen →",
     "LIVE · MOON'S OWN PRESS KIT": "LIVE · MOONS EIGEN PERSKIT",
-    "Two lines of code. Free to show, free to check.": "Twee regels code. Gratis te tonen, gratis te controleren."
+    "Two lines of code. Free to show, free to check.": "Twee regels code. Gratis te tonen, gratis te controleren.",
+    "EVERY HANDOFF, SIGNED": "ELKE OVERDRACHT ONDERTEKEND",
+    "CHAIN OF": "CHAIN OF",
+    "CUSTODY": "CUSTODY",
+    "Prove who held something, from the moment it was collected to the last handoff. Both sides sign every handoff, and changing, removing or adding a step later breaks the chain.": "Bewijs wie iets in handen had, van het moment van verzamelen tot de laatste overdracht. Beide kanten ondertekenen elke overdracht, en wie later een stap wijzigt, weghaalt of toevoegt, breekt de keten.",
+    "EVIDENCE": "BEWIJS",
+    "LABS": "LABS",
+    "ART": "KUNST",
+    "SHIPPING": "VERZENDING",
+    "RECORDS": "DOSSIERS",
+    "Start a chain →": "Start een keten →",
+    "EXAMPLE CHAIN": "VOORBEELDKETEN",
+    "1 · COLLECTED": "1 · VERZAMELD",
+    "2 · HANDED OVER": "2 · OVERGEDRAGEN",
+    "3 · RECEIVED": "3 · ONTVANGEN",
+    "Pearl St scene": "Plaats delict Pearl St",
+    "County crime lab · seal intact": "Forensisch lab van de county · zegel intact"
   }
 };

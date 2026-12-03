@@ -2016,6 +2016,22 @@
     "DOWNLOADS": "DOWNLOADS",
     "Add the badge →": "Abzeichen hinzufügen →",
     "LIVE · MOON'S OWN PRESS KIT": "LIVE · MOONS EIGENES PRESSEKIT",
-    "Two lines of code. Free to show, free to check.": "Zwei Zeilen Code. Kostenlos anzeigen, kostenlos prüfen."
+    "Two lines of code. Free to show, free to check.": "Zwei Zeilen Code. Kostenlos anzeigen, kostenlos prüfen.",
+    "EVERY HANDOFF, SIGNED": "JEDE ÜBERGABE SIGNIERT",
+    "CHAIN OF": "BEWEISMITTEL-",
+    "CUSTODY": "KETTE",
+    "Prove who held something, from the moment it was collected to the last handoff. Both sides sign every handoff, and changing, removing or adding a step later breaks the chain.": "Belege, wer etwas in der Hand hatte, von der Sicherstellung bis zur letzten Übergabe. Beide Seiten signieren jede Übergabe, und wer später einen Schritt ändert, entfernt oder einfügt, bricht die Kette.",
+    "EVIDENCE": "BEWEISE",
+    "LABS": "LABORE",
+    "ART": "KUNST",
+    "SHIPPING": "VERSAND",
+    "RECORDS": "AKTEN",
+    "Start a chain →": "Kette starten →",
+    "EXAMPLE CHAIN": "BEISPIELKETTE",
+    "1 · COLLECTED": "1 · GESICHERT",
+    "2 · HANDED OVER": "2 · ÜBERGEBEN",
+    "3 · RECEIVED": "3 · ERHALTEN",
+    "Pearl St scene": "Tatort Pearl St",
+    "County crime lab · seal intact": "Kriminallabor des Bezirks · Siegel intakt"
   }
 };

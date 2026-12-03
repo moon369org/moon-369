@@ -95,6 +95,20 @@ header.hd-stuck{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(1
 .cu-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
 .cu-how div{display:flex;flex-direction:column;gap:10px}.cu-how b{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.24em;color:#8A8B8F;font-weight:400}
 .cu-how p{margin:0;font-size:16px;line-height:1.6;color:#B9B6AE}
+.cu-uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:#1C1D20;border:1px solid #1C1D20}
+.cu-use{background:#0B0B0D;padding:26px 24px;display:flex;flex-direction:column;gap:10px}
+.cu-use b{font-family:'Syncopate',sans-serif;font-weight:700;font-size:12px;letter-spacing:.16em}
+.cu-use p{margin:0;font-size:15px;line-height:1.6;color:#B9B6AE;text-wrap:pretty}
+.cu-cta{display:flex;flex-wrap:wrap;gap:12px}
+.cu-cta a{font-family:'Syncopate',sans-serif;font-weight:700;font-size:11px;letter-spacing:.22em;padding:0 24px;min-height:48px;display:inline-flex;align-items:center;border:1px solid #E9E4D8}
+.cu-cta a.p{background:#E9E4D8;color:#0B0B0D}
+.cu-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:center}
+.cu-ex{border:1px solid #24262A;background:#0E0F11;padding:28px;display:flex;flex-direction:column;gap:22px}
+.cu-ex-h{display:flex;justify-content:space-between;gap:12px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;color:#8A8B8F}
+.cu-ex-t{font-family:'JetBrains Mono',monospace;font-size:14px}
+.cu-ex .cu-steps li{padding-bottom:20px}
+.cu-ex-f{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#8A8B8F;border-top:1px solid #1C1D20;padding-top:16px}
+@media (max-width:900px){.cu-hero{grid-template-columns:1fr;gap:40px}}
 @media (max-width:900px){.cu-grid,.cu-how{grid-template-columns:1fr}}
 @media (max-width:640px){.cu-card,.cu-form{padding:20px}.cu-two{grid-template-columns:1fr}}
 </style>
@@ -162,7 +176,7 @@ footer > div > div:first-child svg{width:64px!important}
 <path d="M312,100 V4 L400,96 V0" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8; stroke-linejoin: bevel;"></path>
 </svg>
 </a>
-<nav aria-label="Main" id="mm-nav" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: Syncopate, sans-serif; font-size: 11px; letter-spacing: 0.28em;">
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: Syncopate, sans-serif; font-size: 11px; letter-spacing: 0.28em;" id="mm-nav">
 <a href="/night">YOUR MOON</a>
 <a href="/uses">USES</a>
 <a href="/tideline">TIDELINE</a>
@@ -174,16 +188,42 @@ footer > div > div:first-child svg{width:64px!important}
 <button type="button" class="mm-burger" aria-label="Menu" aria-controls="mm-nav" aria-expanded="false"><span></span><span></span></button></div>
 </header>
 <section style="border-bottom: 1px solid rgb(28, 29, 32);">
-<div style="max-width: 1280px; margin: 0px auto; padding: 100px 32px 72px; display: flex; flex-direction: column; gap: 28px;">
+<div style="max-width: 1280px; margin: 0px auto; padding: 100px 32px 80px;">
+<div class="cu-hero"><div style="display: flex; flex-direction: column; gap: 28px;">
 <div class="cu-eye">EVERY HANDOFF, SIGNED</div>
-<h1 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1;">CHAIN OF&nbsp;CUSTODY</h1>
-<p class="cu-p">Record who held an item, from the moment it was collected to the last handoff. Each step is signed by Moon and linked to the one before it, so no step can be changed, removed or slipped in later without breaking&nbsp;the&nbsp;chain.</p>
+<h1 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(30px, 4.6vw, 60px); letter-spacing: 0.08em; line-height: 1.1;">CHAIN OF&nbsp;CUSTODY</h1>
+<p class="cu-p">Prove who held something, from the moment it was collected to the last handoff. Both sides sign every handoff, every step is linked to the one before it, and anyone can check the whole chain. Free,&nbsp;worldwide.</p>
+<div class="cu-cta"><a class="p" href="#start">START A CHAIN</a><a href="#open">CHECK A CHAIN</a></div>
+</div>
+<div class="cu-ex" aria-label="An example chain">
+<div class="cu-ex-h"><span>EXAMPLE CHAIN</span><span>4 STEPS</span></div>
+<div class="cu-ex-t">Evidence bag 0412 · Seal&nbsp;S‑88231</div>
+<ol class="cu-steps">
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>1 · COLLECTED</span><time>9:12 PM</time></div><b>Officer Diaz</b><em>Pearl St scene · 3&nbsp;photo&nbsp;fingerprints</em></div></li>
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>2 · HANDED OVER</span><time>11:40 PM</time></div><b>Officer Diaz → Lab tech Kim</b></div></li>
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>3 · RECEIVED</span><time>11:52 PM</time></div><b>Lab tech Kim <i>from Officer Diaz</i></b><em>County crime lab</em><p>Seal intact.</p></div></li>
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>4 · CHECKED</span><time>8:05 AM</time></div><b>Lab tech Kim</b><p>Sample taken, bag resealed as S‑88240.</p></div></li>
+</ol>
+<div class="cu-ex-f">Every step signed by Moon and linked to the one before&nbsp;it.</div>
+</div></div>
+</div>
+</section>
+<section style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 72px 32px; display: flex; flex-direction: column; gap: 32px;">
+<h2 class="cu-h2">WHO IT'S FOR</h2>
+<div class="cu-uses">
+<div class="cu-use"><b>EVIDENCE</b><p>From the scene to the courtroom, every bag and seal accounted for, with who held&nbsp;it&nbsp;and&nbsp;when.</p></div>
+<div class="cu-use"><b>LABS AND SAMPLES</b><p>Every tube and specimen, from collection to result, signed at&nbsp;each&nbsp;handoff.</p></div>
+<div class="cu-use"><b>ART AND COLLECTIBLES</b><p>Provenance that builds itself, one signed sale, loan or&nbsp;shipment&nbsp;at&nbsp;a&nbsp;time.</p></div>
+<div class="cu-use"><b>SHIPPING</b><p>Each handover between maker, warehouse, carrier and buyer, confirmed by&nbsp;both&nbsp;sides.</p></div>
+<div class="cu-use"><b>RECORDS</b><p>Documents, drives and exhibits, with a custody record no one can quietly&nbsp;rewrite.</p></div>
+</div>
 </div>
 </section>
 <section style="border-bottom: 1px solid rgb(28, 29, 32);">
 <div style="max-width: 1280px; margin: 0px auto; padding: 72px 32px; display: flex; flex-direction: column; gap: 40px;">
 <div class="cu-grid">
-<form class="cu-card" data-cu-start="">
+<form class="cu-card" id="start" data-cu-start="" style="scroll-margin-top: 96px;">
 <h3>START A CHAIN</h3>
 <div class="cu-two"><label class="cu-f"><span>ITEM</span><input name="label" maxlength="120" placeholder="e.g. Evidence bag 0412"></label>
 <label class="cu-f"><span>SEAL OR TAG NUMBER</span><input name="seal" maxlength="80" placeholder="Optional"></label></div>
@@ -254,16 +294,42 @@ footer > div > div:first-child svg{width:64px!important}
 </div>
 </header>
 <section style="border-bottom: 1px solid #1C1D20">
-<div style="max-width: 1280px; margin: 0 auto; padding: 100px 32px 72px; display: flex; flex-direction: column; gap: 28px">
+<div style="max-width: 1280px; margin: 0 auto; padding: 100px 32px 80px">
+<div class="cu-hero"><div style="display: flex; flex-direction: column; gap: 28px">
 <div class="cu-eye">EVERY HANDOFF, SIGNED</div>
-<h1 style="margin: 0; font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1">CHAIN OF&nbsp;CUSTODY</h1>
-<p class="cu-p">Record who held an item, from the moment it was collected to the last handoff. Each step is signed by Moon and linked to the one before it, so no step can be changed, removed or slipped in later without breaking&nbsp;the&nbsp;chain.</p>
+<h1 style="margin: 0; font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: clamp(30px, 4.6vw, 60px); letter-spacing: 0.08em; line-height: 1.1">CHAIN OF&nbsp;CUSTODY</h1>
+<p class="cu-p">Prove who held something, from the moment it was collected to the last handoff. Both sides sign every handoff, every step is linked to the one before it, and anyone can check the whole chain. Free,&nbsp;worldwide.</p>
+<div class="cu-cta"><a class="p" href="#start">START A CHAIN</a><a href="#open">CHECK A CHAIN</a></div>
+</div>
+<div class="cu-ex" aria-label="An example chain">
+<div class="cu-ex-h"><span>EXAMPLE CHAIN</span><span>4 STEPS</span></div>
+<div class="cu-ex-t">Evidence bag 0412 · Seal&nbsp;S‑88231</div>
+<ol class="cu-steps">
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>1 · COLLECTED</span><time>9:12 PM</time></div><b>Officer Diaz</b><em>Pearl St scene · 3&nbsp;photo&nbsp;fingerprints</em></div></li>
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>2 · HANDED OVER</span><time>11:40 PM</time></div><b>Officer Diaz → Lab tech Kim</b></div></li>
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>3 · RECEIVED</span><time>11:52 PM</time></div><b>Lab tech Kim <i>from Officer Diaz</i></b><em>County crime lab</em><p>Seal intact.</p></div></li>
+<li><span class="cu-dot" aria-hidden="true"></span><div class="cu-st"><div class="cu-st-h"><span>4 · CHECKED</span><time>8:05 AM</time></div><b>Lab tech Kim</b><p>Sample taken, bag resealed as S‑88240.</p></div></li>
+</ol>
+<div class="cu-ex-f">Every step signed by Moon and linked to the one before&nbsp;it.</div>
+</div></div>
+</div>
+</section>
+<section style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 72px 32px; display: flex; flex-direction: column; gap: 32px">
+<h2 class="cu-h2">WHO IT&#39;S FOR</h2>
+<div class="cu-uses">
+<div class="cu-use"><b>EVIDENCE</b><p>From the scene to the courtroom, every bag and seal accounted for, with who held&nbsp;it&nbsp;and&nbsp;when.</p></div>
+<div class="cu-use"><b>LABS AND SAMPLES</b><p>Every tube and specimen, from collection to result, signed at&nbsp;each&nbsp;handoff.</p></div>
+<div class="cu-use"><b>ART AND COLLECTIBLES</b><p>Provenance that builds itself, one signed sale, loan or&nbsp;shipment&nbsp;at&nbsp;a&nbsp;time.</p></div>
+<div class="cu-use"><b>SHIPPING</b><p>Each handover between maker, warehouse, carrier and buyer, confirmed by&nbsp;both&nbsp;sides.</p></div>
+<div class="cu-use"><b>RECORDS</b><p>Documents, drives and exhibits, with a custody record no one can quietly&nbsp;rewrite.</p></div>
+</div>
 </div>
 </section>
 <section style="border-bottom: 1px solid #1C1D20">
 <div style="max-width: 1280px; margin: 0 auto; padding: 72px 32px; display: flex; flex-direction: column; gap: 40px">
 <div class="cu-grid">
-<form class="cu-card" data-cu-start>
+<form class="cu-card" id="start" data-cu-start style="scroll-margin-top: 96px">
 <h3>START A CHAIN</h3>
 <div class="cu-two"><label class="cu-f"><span>ITEM</span><input name="label" maxlength="120" placeholder="e.g. Evidence bag 0412"></label>
 <label class="cu-f"><span>SEAL OR TAG NUMBER</span><input name="seal" maxlength="80" placeholder="Optional"></label></div>

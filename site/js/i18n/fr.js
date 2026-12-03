@@ -2024,6 +2024,22 @@
     "DOWNLOADS": "TÉLÉCHARGEMENTS",
     "Add the badge →": "Ajouter le badge →",
     "LIVE · MOON'S OWN PRESS KIT": "EN DIRECT · LE KIT PRESSE DE MOON",
-    "Two lines of code. Free to show, free to check.": "Deux lignes de code. Gratuit à afficher, gratuit à vérifier."
+    "Two lines of code. Free to show, free to check.": "Deux lignes de code. Gratuit à afficher, gratuit à vérifier.",
+    "EVERY HANDOFF, SIGNED": "CHAQUE REMISE, SIGNÉE",
+    "CHAIN OF": "CHAÎNE DE",
+    "CUSTODY": "CONSERVATION",
+    "Prove who held something, from the moment it was collected to the last handoff. Both sides sign every handoff, and changing, removing or adding a step later breaks the chain.": "Prouvez qui a détenu un objet, de sa collecte à la dernière remise. Les deux parties signent chaque remise, et modifier, retirer ou ajouter une étape après coup rompt la chaîne.",
+    "EVIDENCE": "PREUVES",
+    "LABS": "LABORATOIRES",
+    "ART": "ART",
+    "SHIPPING": "EXPÉDITION",
+    "RECORDS": "DOSSIERS",
+    "Start a chain →": "Commencer une chaîne →",
+    "EXAMPLE CHAIN": "EXEMPLE DE CHAÎNE",
+    "1 · COLLECTED": "1 · COLLECTÉ",
+    "2 · HANDED OVER": "2 · REMIS",
+    "3 · RECEIVED": "3 · REÇU",
+    "Pearl St scene": "Scène de Pearl St",
+    "County crime lab · seal intact": "Laboratoire de police du comté · scellé intact"
   }
 };
