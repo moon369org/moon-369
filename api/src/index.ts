@@ -25,6 +25,7 @@ import { type TicketStore, type TicketEvent, type Ticket, newId, sha256hex, isId
 import { makeRegistration, publicRegistration, isPhash, phashKind, hamming, bands, SIMILAR_BITS, registrantSlug, type RegistryStore, type Registration } from './registry.js';
 import { svgToPng } from './png.js';
 import { badgeSvg, receiptFromLink } from './badge.js';
+import { signResponse, SIGNED_TYPE, type SignedResponse, type KeyEndorsement } from './signed-response.js';
 import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_VERSIONS, PQ_OF, PQ_ALG_87, algOfKey, type Receipt } from './receipt.js';
 import { QUICKNET, BEACON_NETWORK, roundTimeNs, type Beacon, type Chain } from './beacon.js';
 import { checkLinkedFile, FileCheckError } from './filecheck.js';
@@ -97,6 +98,8 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** Retired public keys that old receipts may still use: key_id -> base64url raw key. */
   RETIRED_KEYS?: Record<string, string>;
+  /** Old keys vouching for new ones, sent with signed responses and /v1/keys (see signed-response.ts). */
+  ENDORSEMENTS?: KeyEndorsement[];
 }
 
 const API_VERSION = 'v1';
@@ -897,7 +900,28 @@ async function ticketRoute(req: Request, env: Env, path: string, planHdr: Record
   throw new HttpError(404, 'not_found', 'Unknown tickets route');
 }
 
+const SIGNED_REQ = new WeakSet<Request>();
+
+/** Answer a request. With ?signed=1 (or Accept: application/moon-signed+json) a JSON answer comes back in an envelope signed with Moon's keys. */
 export async function handle(req: Request, env: Env = {}): Promise<Response> {
+  const url = new URL(req.url);
+  const want = url.searchParams.get('signed') === '1' || (req.headers.get('accept') ?? '').includes(SIGNED_TYPE);
+  if (!want || req.method === 'OPTIONS' || req.method === 'HEAD') return handleInner(req, env);
+  if (!env.SIGNER?.pq) return json({ error: { code: 'signed_responses_unavailable', message: 'Signed responses need both of Moon\'s signing keys, and they are not configured here' } }, 503, { 'Cache-Control': 'no-store' });
+  const reqBody = req.method === 'POST' ? new Uint8Array(await req.clone().arrayBuffer()) : new Uint8Array(0);
+  SIGNED_REQ.add(req);
+  const res = await handleInner(req, env);
+  if (!(res.headers.get('content-type') ?? '').includes('application/json')) return res;
+  const body = await res.text();
+  let env1: SignedResponse;
+  try { env1 = await signResponse(env.SIGNER, { method: req.method, path: url.pathname + url.search, body: reqBody }, res.status, body, nowUnixNs(), env.ENDORSEMENTS ?? []); }
+  catch { return json({ error: { code: 'signing_failed', message: 'Moon could not sign this answer. Try again.' } }, 503, { 'Cache-Control': 'no-store' }); }
+  const h = new Headers(res.headers);
+  h.set('Content-Type', SIGNED_TYPE + '; charset=utf-8'); h.set('Cache-Control', 'no-store'); h.delete('Content-Length'); h.append('Vary', 'Accept');
+  return new Response(JSON.stringify(env1), { status: res.status, headers: h });
+}
+
+async function handleInner(req: Request, env: Env = {}): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -918,7 +942,7 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
 
   if (path.startsWith(`/${API_VERSION}/admin/`)) return adminRoute(req, env, path);
 
-  const signing = req.method === 'POST' && (path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/evidence`);
+  const signing = SIGNED_REQ.has(req) || req.method === 'POST' && (path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/evidence`);
   const gate = await authAndLimit(req, env, signing);
   if (gate instanceof Response) return gate;
   const planHdr = { 'X-Moon-Plan': gate.plan };
@@ -1184,7 +1208,7 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
           ...(env.SIGNER?.pq ? [env.SIGNER.pq.info()] : []),
           ...Object.entries(env.RETIRED_KEYS ?? {}).map(([key_id, public_key]) => ({ key_id, alg: algOfKey(public_key) ?? 'unknown', public_key, status: 'retired' })),
         ];
-        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPT_VERSIONS, keys, signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPT_VERSIONS, keys, ...(env.ENDORSEMENTS?.length ? { endorsements: env.ENDORSEMENTS } : {}), signed_responses: env.SIGNER?.pq ? 'add ?signed=1 to any JSON request' : 'unavailable', signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
       }
 
       case path === `/${API_VERSION}/api-keys`: {
