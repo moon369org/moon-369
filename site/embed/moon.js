@@ -5,6 +5,8 @@
  *   <moon-moment mark="1928.05.12-15.00.00" name="Launch"></moon-moment>  a small moon + Moonmark that opens the full card, in the reader's own time
  *   <moon-clock size="56"></moon-clock>    the live moon beside ticking Moon time, linked to moon369.org
  *   <moon-live size="160"></moon-live>     Moon's live moon: today's phase and tilt, glowing and animated (at="<unix ms>" for another moment)
+ *   <moon-verified link="https://moon369.org/m/…?s=…"></moon-verified>  "Verified by Moon": checks a receipt live and links to it
+ *       (or src="receipt.json", or the receipt JSON inside the tag; sha256="…" also checks it is the receipt for that file; theme="light")
  * Files never leave the browser. Only the fingerprint (and, for images, a 64-bit look-alike hash) is sent.
  * <script src="https://moon369.org/embed/moon.js" defer></script>
  */
@@ -276,9 +278,75 @@
       document.addEventListener('click', function () { set(false); });
     }
   }
+
+  /* ---------- <moon-verified link="…"> ----------
+     Shows VERIFIED BY MOON only after Moon has checked the receipt, right now. Never shown for a receipt
+     that doesn't verify, or for a different file than the one named by sha256. Click: the receipt on moon369.org. */
+  // Moon's mark: two interlocked rings (the same drawing as assets/brand/mark).
+  function ringMark(col) {
+    return '<svg viewBox="-90 -70 180 140" width="21" height="16" aria-hidden="true" style="display:block;flex:none"><defs>' +
+      '<mask id="mA" maskUnits="userSpaceOnUse" x="-90" y="-70" width="180" height="140"><rect x="-90" y="-70" width="180" height="140" fill="#fff"/><circle cx="30" cy="0" r="46" fill="none" stroke="#000" stroke-width="18"/><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" fill="none" stroke="#fff" stroke-width="18"/></mask>' +
+      '<mask id="mB" maskUnits="userSpaceOnUse" x="-90" y="-70" width="180" height="140"><rect x="-90" y="-70" width="180" height="140" fill="#fff"/><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" fill="none" stroke="#000" stroke-width="18"/></mask></defs>' +
+      '<circle cx="-30" cy="0" r="46" fill="none" stroke="' + col + '" stroke-width="11" mask="url(#mA)"/><circle cx="30" cy="0" r="46" fill="none" stroke="' + col + '" stroke-width="11" mask="url(#mB)"/></svg>';
+  }
+  function receiptFromLink(href) {
+    var u; try { u = new URL(href, location.href); } catch (e) { return null; }
+    var q = u.searchParams, m = /\/m\/(-?\d+\.\d{2}\.\d{2})-(\d{2})\.(\d{2})\.(\d{2})\.(\d{9})$/.exec(decodeURIComponent(u.pathname));
+    if (q.get('v')) m = /^(-?\d+\.\d{2}\.\d{2})-(\d{2})\.(\d{2})\.(\d{2})\.(\d{9})$/.exec(q.get('v')) || m;
+    var s = (q.get('s') || '').toLowerCase(), un = q.get('u'), k = q.get('k'), g = q.get('g'), rd = q.get('r'), bs = (q.get('b') || '').toLowerCase(), pqk = (q.get('q') || '').toLowerCase();
+    if (!m || !/^[0-9a-f]{64}$/.test(s) || !/^-?\d+$/.test(un || '') || !/^[0-9a-f]{16}$/.test(k || '') || !/^[A-Za-z0-9_-]{40,120}$/.test(g || '')) return null;
+    var rc = { receipt: 'moonmark-receipt/1', sha256: s, moonmark: m[1] + ' ' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5], unix_ns: un, key_id: k };
+    if (/^\d{1,12}$/.test(rd || '') && /^[0-9a-f]{96}$/.test(bs)) { rc.receipt = 'moonmark-receipt/2'; rc.beacon = { network: 'drand-quicknet', round: Number(rd), signature: bs }; }
+    if (/^[0-9a-f]{16}$/.test(pqk)) { var p87 = q.get('qa') === '87'; rc.receipt = p87 ? 'moonmark-receipt/4' : 'moonmark-receipt/3'; rc.pq = { alg: p87 ? 'ML-DSA-87' : 'ML-DSA-65', key_id: pqk }; }
+    rc.signature = g;
+    return rc;
+  }
+  function linkFromReceipt(r) {
+    var path = String(r.moonmark || '').replace(' ', '-').replace(/:/g, '.');
+    return 'https://moon369.org/m/' + path + '?s=' + r.sha256 + '&u=' + r.unix_ns + '&k=' + r.key_id + (r.beacon ? '&r=' + r.beacon.round + '&b=' + r.beacon.signature : '') +
+      (r.pq ? '&q=' + r.pq.key_id + (r.pq.alg === 'ML-DSA-87' ? '&qa=87' : '') : '') + '&g=' + r.signature;
+  }
+  class MoonVerified extends HTMLElement {
+    static get observedAttributes() { return ['link', 'src', 'sha256', 'theme']; }
+    connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }); this.load(); }
+    attributeChangedCallback() { if (this.shadowRoot) this.load(); }
+    draw(state, r, why) {
+      var light = this.getAttribute('theme') === 'light', bg = light ? '#F4F1EA' : C.bg, fg = light ? C.bg : C.fg, ln = light ? '#D8D3C7' : C.line, dim = light ? '#6E6F74' : C.dim;
+      var mark = r && r.moonmark ? String(r.moonmark).slice(0, 19) : '', ok = state === 'ok', checking = state === 'checking';
+      var icon = checking ? '<span class="sp" aria-hidden="true"></span>'
+        : ok ? '<span class="ck" aria-hidden="true"></span>' : '<span class="x" aria-hidden="true">✕</span>';
+      var label = ok ? 'VERIFIED BY MOON' : checking ? 'MOON' : state === 'error' ? 'NOT CHECKED' : 'NOT VERIFIED';
+      var title = ok ? 'Verified by Moon: this existed by ' + mark + ' (Moon time). Open the receipt.' : checking ? 'Moon is checking this receipt' : state === 'error' ? 'Moon could not be reached to check this receipt' : 'This receipt does not verify' + (why ? ' (' + why + ')' : '');
+      var href = ok && r ? (this.getAttribute('link') || linkFromReceipt(r)) : '';
+      this.shadowRoot.innerHTML = '<style>:host{display:inline-block;vertical-align:middle;max-width:100%}a,span.b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:9px;padding:7px 13px 7px 9px;border-radius:999px;background:' + bg + ';color:' + fg + ';border:1px solid ' + ln + ';font:700 10px/1 ' + HEAD + ';letter-spacing:.16em;white-space:nowrap}a{cursor:pointer}a:focus-visible{outline:2px solid ' + fg + ';outline-offset:2px}' +
+        '.mm{font:400 11.5px/1 ' + MONO + ';letter-spacing:.02em;color:' + dim + '}.ck{width:13px;height:13px;border-radius:50%;background:' + C.ok + ';position:relative;flex:none}.ck::after{content:"";position:absolute;left:4.2px;top:1.8px;width:3px;height:6.5px;border:solid ' + C.bg + ';border-width:0 1.7px 1.7px 0;transform:rotate(45deg)}' +
+        '@media (max-width:420px){.mm{display:none}}.x{color:' + C.warn + ';font:700 11px/1 ' + MONO + '}.sp{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ln + ';border-top-color:' + fg + ';animation:s .8s linear infinite;flex:none}@keyframes s{to{transform:rotate(360deg)}}</style>' +
+        (href ? '<a part="badge" href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc(title) + '">' : '<span part="badge" class="b" role="status" title="' + esc(title) + '">') +
+        ringMark(fg) + icon + '<span>' + label + '</span>' + (ok && mark ? '<span class="mm">' + esc(mark) + '</span>' : '') + (href ? '</a>' : '</span>');
+    }
+    load() {
+      var self = this, gen = (this._gen = (this._gen || 0) + 1);
+      var want = (this.getAttribute('sha256') || '').toLowerCase();
+      this.draw('checking');
+      var get = this.getAttribute('link') ? Promise.resolve(receiptFromLink(this.getAttribute('link')))
+        : this.getAttribute('src') ? fetch(this.getAttribute('src')).then(function (r) { return r.json(); }).then(function (j) { return j && j.receipt && typeof j.receipt === 'object' ? j.receipt : j; })
+        : Promise.resolve((function () { try { var j = JSON.parse(self.textContent || 'null'); return j && j.receipt && typeof j.receipt === 'object' ? j.receipt : j; } catch (e) { return null; } })());
+      get.then(function (r) {
+        if (gen !== self._gen) return;
+        if (!r || typeof r !== 'object' || !r.sha256) return self.draw('bad', null, 'no receipt');
+        if (want && want !== String(r.sha256).toLowerCase()) return self.draw('bad', r, 'it is for a different file');
+        return getJson('/v1/verify', { receipt: r }).then(function (v) {
+          if (gen !== self._gen) return;
+          self.draw(v && v.valid ? 'ok' : 'bad', r, v && v.reason);
+          self.dispatchEvent(new CustomEvent('moon-verified', { detail: { valid: !!(v && v.valid), post_quantum: !!(v && v.post_quantum), receipt: r } }));
+        });
+      }).catch(function () { if (gen === self._gen) self.draw('error'); });
+    }
+  }
+  if (!customElements.get('moon-verified')) customElements.define('moon-verified', MoonVerified);
   if (!customElements.get('moon-moment')) customElements.define('moon-moment', MoonMoment);
 
   if (!customElements.get('moon-badge')) customElements.define('moon-badge', MoonBadge);
   if (!customElements.get('moon-check')) customElements.define('moon-check', MoonCheck);
-  window.MoonEmbed = { sha256: sha256, dhash: function (f) { return dhashes(f).then(function (h) { return h && h.v2; }); }, dhashes: dhashes, lookup: lookup, similar: similar, api: API };
+  window.MoonEmbed = { receiptFromLink: receiptFromLink, linkFromReceipt: linkFromReceipt, sha256: sha256, dhash: function (f) { return dhashes(f).then(function (h) { return h && h.v2; }); }, dhashes: dhashes, lookup: lookup, similar: similar, api: API };
 })();

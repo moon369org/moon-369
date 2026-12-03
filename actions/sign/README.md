@@ -46,3 +46,11 @@ git cat-file commit <sha> | sha256sum      # must equal the receipt's sha256
 ```
 
 Then check the receipt itself at [moon369.org/verify](https://moon369.org/verify), with `POST https://api.moon369.org/v1/verify`, or offline with the `moon369` npm package. To sign every commit as it's made, see [the git hook](../git-hook).
+
+## Verified by Moon badges
+
+With `release-notes: "true"`, each file in the "Signed on Moon" table gets a **Verified by Moon** badge that links to its receipt. The badge is an image from `https://api.moon369.org/v1/badge.svg?link=<signed link>`: Moon checks the receipt every time it draws it, and shows NOT VERIFIED for one that doesn't check out. Use the same image in a README:
+
+```markdown
+[![Verified by Moon](https://api.moon369.org/v1/badge.svg?link=<url-encoded signed link>)](<signed link>)
+```

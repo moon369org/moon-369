@@ -2011,6 +2011,17 @@
     "Every receipt Moon signs today carries two signatures, Ed25519 and ML‑DSA‑65 (NIST FIPS 204), and counts only if both check out. Moon now also verifies receipts signed with ML‑DSA‑87, the signature CNSA 2.0 specifies, and is moving its own signing to it. Every receipt Moon has issued stays valid. Moon is not a CNSA 2.0 certified product.": "Elk bewijs dat Moon vandaag ondertekent heeft twee handtekeningen, Ed25519 en ML‑DSA‑65 (NIST FIPS 204), en telt alleen als beide kloppen. Moon controleert nu ook bewijzen die met ML‑DSA‑87 zijn ondertekend, de handtekening die CNSA 2.0 voorschrijft, en stapt zelf daarop over. Elk bewijs dat Moon heeft uitgegeven blijft geldig. Moon is geen CNSA 2.0-gecertificeerd product.",
     "What Moon does today: every receipt carries two signatures over the same bytes, Ed25519 and ML‑DSA‑65 (NIST FIPS 204), and counts only if both check out. Moon's verifiers also accept version 4 receipts signed with ML‑DSA‑87, the signature CNSA 2.0 specifies, and Moon is moving its signing keys to ML‑DSA‑87 in hardware.": "Wat Moon vandaag doet: elk bewijs heeft twee handtekeningen over dezelfde bytes, Ed25519 en ML‑DSA‑65 (NIST FIPS 204), en telt alleen als beide kloppen. Moons controleurs accepteren ook bewijzen van versie 4 die met ML‑DSA‑87 zijn ondertekend, de handtekening die CNSA 2.0 voorschrijft, en Moon zet zijn ondertekeningssleutels over naar ML‑DSA‑87 in hardware.",
     "What doesn't change: every receipt Moon has issued stays valid and checkable offline, retired keys stay published, and Moon's receipts don't rely on RSA. Moon is not a National Security System product and is not CNSA 2.0 certified.": "Wat niet verandert: elk bewijs dat Moon heeft uitgegeven blijft geldig en offline controleerbaar, ingetrokken sleutels blijven gepubliceerd en Moons bewijzen zijn niet afhankelijk van RSA. Moon is geen product voor National Security Systems en is niet CNSA 2.0-gecertificeerd.",
-    "WHAT MOON DOES ABOUT QUANTUM →": "WAT MOON DOET TEGEN KWANTUMRISICO →"
+    "WHAT MOON DOES ABOUT QUANTUM →": "WAT MOON DOET TEGEN KWANTUMRISICO →",
+    "FOR EVERY FILE YOU SHIP": "VOOR ELK BESTAND DAT JE PUBLICEERT",
+    "VERIFIED": "GEVERIFIEERD",
+    "BY MOON": "DOOR MOON",
+    "Put proof where people already look. The badge checks a file's Moon receipt every time it's shown and links to the proof, so it can't be copied onto a file it doesn't belong to.": "Zet het bewijs waar mensen al kijken. De badge controleert de Moon-bon van een bestand elke keer dat hij verschijnt en linkt naar het bewijs, dus hij kan niet op een bestand worden gezet waar hij niet bij hoort.",
+    "WEBSITES": "WEBSITES",
+    "READMES": "README'S",
+    "RELEASES": "RELEASES",
+    "DOWNLOADS": "DOWNLOADS",
+    "Add the badge →": "Badge toevoegen →",
+    "LIVE · MOON'S OWN PRESS KIT": "LIVE · MOONS EIGEN PERSKIT",
+    "Two lines of code. Free to show, free to check.": "Twee regels code. Gratis te tonen, gratis te controleren."
   }
 };

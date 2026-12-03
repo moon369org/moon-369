@@ -2013,6 +2013,17 @@
     "Every receipt Moon signs today carries two signatures, Ed25519 and ML‑DSA‑65 (NIST FIPS 204), and counts only if both check out. Moon now also verifies receipts signed with ML‑DSA‑87, the signature CNSA 2.0 specifies, and is moving its own signing to it. Every receipt Moon has issued stays valid. Moon is not a CNSA 2.0 certified product.": "Ogni ricevuta che Moon firma oggi porta due firme, Ed25519 e ML‑DSA‑65 (NIST FIPS 204), e vale solo se entrambe tornano. Moon ora verifica anche le ricevute firmate con ML‑DSA‑87, la firma prevista da CNSA 2.0, e sta passando a essa la propria firma. Ogni ricevuta emessa da Moon resta valida. Moon non è un prodotto certificato CNSA 2.0.",
     "What Moon does today: every receipt carries two signatures over the same bytes, Ed25519 and ML‑DSA‑65 (NIST FIPS 204), and counts only if both check out. Moon's verifiers also accept version 4 receipts signed with ML‑DSA‑87, the signature CNSA 2.0 specifies, and Moon is moving its signing keys to ML‑DSA‑87 in hardware.": "Cosa fa Moon oggi: ogni ricevuta porta due firme sugli stessi byte, Ed25519 e ML‑DSA‑65 (NIST FIPS 204), e vale solo se entrambe tornano. I verificatori di Moon accettano anche le ricevute di versione 4 firmate con ML‑DSA‑87, la firma prevista da CNSA 2.0, e Moon sta passando le sue chiavi di firma a ML‑DSA‑87 su hardware dedicato.",
     "What doesn't change: every receipt Moon has issued stays valid and checkable offline, retired keys stay published, and Moon's receipts don't rely on RSA. Moon is not a National Security System product and is not CNSA 2.0 certified.": "Cosa non cambia: ogni ricevuta emessa da Moon resta valida e verificabile offline, le chiavi ritirate restano pubblicate e le ricevute di Moon non dipendono da RSA. Moon non è un prodotto per i National Security Systems e non è certificato CNSA 2.0.",
-    "WHAT MOON DOES ABOUT QUANTUM →": "COSA FA MOON CONTRO IL RISCHIO QUANTISTICO →"
+    "WHAT MOON DOES ABOUT QUANTUM →": "COSA FA MOON CONTRO IL RISCHIO QUANTISTICO →",
+    "FOR EVERY FILE YOU SHIP": "PER OGNI FILE CHE PUBBLICHI",
+    "VERIFIED": "VERIFICATO",
+    "BY MOON": "DA MOON",
+    "Put proof where people already look. The badge checks a file's Moon receipt every time it's shown and links to the proof, so it can't be copied onto a file it doesn't belong to.": "Metti la prova dove le persone guardano già. Il badge controlla la ricevuta Moon di un file ogni volta che viene mostrato e rimanda alla prova, quindi non si può copiare su un file a cui non appartiene.",
+    "WEBSITES": "SITI WEB",
+    "READMES": "README",
+    "RELEASES": "RELEASE",
+    "DOWNLOADS": "DOWNLOAD",
+    "Add the badge →": "Aggiungi il badge →",
+    "LIVE · MOON'S OWN PRESS KIT": "DAL VIVO · IL KIT STAMPA DI MOON",
+    "Two lines of code. Free to show, free to check.": "Due righe di codice. Gratis da mostrare, gratis da verificare."
   }
 };

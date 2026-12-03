@@ -60,7 +60,8 @@ echo "Signed $count file(s) on Moon -> $OUT"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then { echo "receipts=$OUT"; echo "count=$count"; } >> "$GITHUB_OUTPUT"; fi
 # A Markdown table of every proof, for the run summary and (optionally) the release notes.
 table=$( { echo "### Signed on Moon"; echo; echo "| | Moonmark | Proof |"; echo "|---|---|---|"
-  jq -r '.files[] | "| `\(.path)` | \(.moonmark[0:19]) | [check](\(.signed_url)) |"' "$OUT"
+  # The proof column is a "Verified by Moon" badge: Moon checks the receipt each time it draws it.
+  jq -r --arg api "${MOON_API:-https://api.moon369.org}" '.files[] | "| `\(.path)` | \(.moonmark[0:19]) | [![Verified by Moon](\($api)/v1/badge.svg?link=\(.signed_url | @uri))](\(.signed_url)) |"' "$OUT"
   echo; echo "Each fingerprint was signed by [Moon](https://moon369.org). Check a file at [moon369.org/verify](https://moon369.org/verify); check a commit with \`git cat-file commit <sha> | sha256sum\`."; } )
 printf '%s\n' "$table" > "${OUT%.json}.md"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "notes=${OUT%.json}.md" >> "$GITHUB_OUTPUT"; fi
