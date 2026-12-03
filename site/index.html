@@ -180,7 +180,10 @@ footer > div > div:first-child svg{width:64px!important}
 .hp-hero{position:relative;overflow:hidden}
 .hp-hero-in{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:24px 32px 120px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:30px}
 .hp-moon{position:relative;width:clamp(160px,19.2vw,256px);aspect-ratio:1;margin:16px 0 0}
-[data-dc-snapshot] .hp-moon canvas{opacity:0}
+[data-dc-snapshot] .hp-moon canvas{opacity:0;animation:none}
+.hp-moon canvas{animation:hpMoonIn 2.4s cubic-bezier(.16,.8,.24,1) .15s both}
+@keyframes hpMoonIn{from{opacity:0;transform:rotate(-18deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hp-moon canvas{animation:none}}
 .hp-moon canvas,.hp-tmoon canvas{position:absolute;left:-45%;top:-45%;width:190%;height:190%;pointer-events:none}
 .hp-h1{margin:0;font-family:'Syncopate',sans-serif;font-weight:700;font-size:clamp(34px,7.2vw,104px);letter-spacing:.06em;line-height:1.04}
 .hp-lead{margin:0;font-size:17px;line-height:1.7;color:#B9B6AE;max-width:620px;text-wrap:pretty}.hp-hero .hp-lead{font-size:clamp(17px,1.5vw,20px)}.hp-bal{text-wrap:balance}
@@ -270,9 +273,9 @@ footer > div > div:first-child svg{width:64px!important}
 <button type="button" class="mm-burger" aria-label="Menu" aria-controls="mm-nav" aria-expanded="false"><span></span><span></span></button></div>
 </header>
 
-<section id="top" class="hp-hero" style="border-bottom: 1px solid rgb(28, 29, 32);"><div class="moon-stars" aria-hidden="true"><canvas class="moon-starlayer" aria-hidden="true" style="width: 100%; height: 100%;"></canvas><div class="moon-twinkle" aria-hidden="true"><i style="left: 96.6%; top: 57.3%; width: 3.2px; height: 3.2px;"></i><i style="left: 66.5%; top: 86.3%; width: 3.4px; height: 3.4px;"></i><i style="left: 80.1%; top: 17.9%; width: 3.1px; height: 3.1px;"></i><i style="left: 82.9%; top: 13%; width: 3.5px; height: 3.5px;"></i></div><div class="moon-twinkle" aria-hidden="true"><i style="left: 47.9%; top: 38.7%; width: 3.7px; height: 3.7px;"></i><i style="left: 5.4%; top: 28.2%; width: 3.2px; height: 3.2px;"></i><i style="left: 90.7%; top: 84.6%; width: 3.8px; height: 3.8px;"></i><i style="left: 59.8%; top: 38.2%; width: 3.3px; height: 3.3px;"></i></div><div class="moon-meteor" aria-hidden="true"></div></div>
+<section id="top" class="hp-hero" style="border-bottom: 1px solid rgb(28, 29, 32);"><div class="moon-stars" aria-hidden="true"><canvas class="moon-starlayer" aria-hidden="true" style="width: 100%; height: 100%;"></canvas><div class="moon-twinkle" aria-hidden="true"><i style="left: 7.2%; top: 25.6%; width: 3.1px; height: 3.1px;"></i><i style="left: 59.5%; top: 63.7%; width: 4.3px; height: 4.3px;"></i><i style="left: 62.4%; top: 26.3%; width: 4.8px; height: 4.8px;"></i><i style="left: 90.8%; top: 87.9%; width: 2.8px; height: 2.8px;"></i></div><div class="moon-twinkle" aria-hidden="true"><i style="left: 45.3%; top: 11.5%; width: 3.2px; height: 3.2px;"></i><i style="left: 33.7%; top: 23.4%; width: 5px; height: 5px;"></i><i style="left: 60.7%; top: 2.6%; width: 2.5px; height: 2.5px;"></i><i style="left: 95.9%; top: 62.6%; width: 4.9px; height: 4.9px;"></i></div><div class="moon-meteor" aria-hidden="true"></div></div>
 <div class="hp-hero-in">
-<div class="hp-moon"><canvas class="hm-moonglow" role="img" aria-label="The moon tonight" style="opacity: 1; transition: opacity 0.9s; rotate: -21.2deg;"></canvas></div>
+<div class="hp-moon"><canvas class="hm-moonglow" role="img" aria-label="The moon tonight" style="rotate: -21.2deg;"></canvas></div>
 <h1 class="hp-h1">PROOF OF<br>EXISTENCE</h1>
 <p class="hp-lead hp-bal" style="max-width: 680px;">Prove a file, photo or record existed at an exact moment, and that it hasn't changed since. Signed by Moon with post‑quantum keys. Anyone can check&nbsp;it,&nbsp;forever.</p>
 <div class="hp-ctas"><a href="/sign" class="hp-btn p">SIGN A FILE</a><a href="/verify" class="hp-btn">VERIFY A FILE</a></div>
@@ -394,11 +397,11 @@ footer > div > div:first-child svg{width:64px!important}
 <div class="hm-date-c"><div class="hm-date-l">MOON</div><div class="hm-date-v">05</div></div>
 <div class="hm-date-c"><div class="hm-date-l">LUNE</div><div class="hm-date-v">23</div></div>
 </div>
-<div class="hm-ph mi-host" style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 13px; letter-spacing: 0.14em; color: rgb(138, 139, 143);">WANING CRESCENT · 25.829% LIT<span class="mi"><button type="button" class="mi-b" aria-label="What the lit percentage means" aria-expanded="false" aria-describedby="mi-t1">i</button><span role="tooltip" id="mi-t1" class="mi-t">Share of the moon's face lit by the sun at this moment, as seen from Earth. Moon calculates it from the moon's real position (Meeus, Astronomical Algorithms) and checks it against PyEphem, a standard astronomy library: they agree within 0.05 percentage points. Shown live to 0.001 so you can watch it&nbsp;change.</span></span> · LUNE&nbsp;23&nbsp;OF&nbsp;28</div>
+<div class="hm-ph mi-host" style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 13px; letter-spacing: 0.14em; color: rgb(138, 139, 143);">WANING CRESCENT · 25.776% LIT<span class="mi"><button type="button" class="mi-b" aria-label="What the lit percentage means" aria-expanded="false" aria-describedby="mi-t1">i</button><span role="tooltip" id="mi-t1" class="mi-t">Share of the moon's face lit by the sun at this moment, as seen from Earth. Moon calculates it from the moon's real position (Meeus, Astronomical Algorithms) and checks it against PyEphem, a standard astronomy library: they agree within 0.05 percentage points. Shown live to 0.001 so you can watch it&nbsp;change.</span></span> · LUNE&nbsp;23&nbsp;OF&nbsp;28</div>
 <p style="margin: 0px; max-width: 760px; font-size: 18px; line-height: 1.6; color: rgb(138, 139, 143); text-wrap: balance;">One date worldwide. Every moment gets a&nbsp;Moonmark.</p>
 <div class="gs" style="width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; border: 1px solid rgb(36, 38, 42); padding: 24px 28px; text-align: left;">
-<div style="display: flex; flex-direction: column; gap: 8px;"><div style="font-family: Syncopate, sans-serif; font-size: 10px; letter-spacing: 0.24em; color: rgb(138, 139, 143);">MOONMARK · RIGHT NOW</div><div style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 12px; color: rgb(94, 96, 100); letter-spacing: 0.06em;"><span style="visibility: hidden;">Same moment everywhere · UTC 15:46:55</span></div></div>
-<div style="display: flex; align-items: center; gap: 14px; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: clamp(17px, 2vw, 24px); font-variant-numeric: tabular-nums; letter-spacing: 0.02em;"><img src="/assets/moon-loader.svg?v=2" alt="" aria-hidden="true" style="height: 0.9em; width: auto; flex: 0 0 auto; display: block;"><span><span style="visibility: hidden;">1928.05.23 08:37:38</span><span class="mn-ns" style="color: rgb(138, 139, 143);"><span style="visibility: hidden;">.518 065 337</span></span></span></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><div style="font-family: Syncopate, sans-serif; font-size: 10px; letter-spacing: 0.24em; color: rgb(138, 139, 143);">MOONMARK · RIGHT NOW</div><div style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 12px; color: rgb(94, 96, 100); letter-spacing: 0.06em;"><span style="visibility: hidden;">Same moment everywhere · UTC 15:55:27</span></div></div>
+<div style="display: flex; align-items: center; gap: 14px; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: clamp(17px, 2vw, 24px); font-variant-numeric: tabular-nums; letter-spacing: 0.02em;"><img src="/assets/moon-loader.svg?v=2" alt="" aria-hidden="true" style="height: 0.9em; width: auto; flex: 0 0 auto; display: block;"><span><span style="visibility: hidden;">1928.05.23 08:45:50</span><span class="mn-ns" style="color: rgb(138, 139, 143);"><span style="visibility: hidden;">.472 081 858</span></span></span></div>
 </div>
 <div class="hp-links" style="justify-content: center;"><a class="hp-go" href="/night">See the moon the night you were&nbsp;born&nbsp;→</a><a class="hp-go" href="/calendar">How the calendar&nbsp;works&nbsp;→</a></div>
 </div>
@@ -828,46 +831,6 @@ class Component extends DCLogic {
     requestAnimationFrame(f);
   }
   requestAnimationFrame(f);
-})();
-</script>
-<script>
-/* The hero moon arrives as a time-lapse: it starts as a thin new crescent and sweeps through this month's
-   phases, easing to a stop on tonight's exact phase. moonglow.js draws whatever data-at says each frame. */
-(function () {
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var SYN = 29.530588853 * 86400000, DUR = 2800, started = false;
-  function live() {
-    var snap = document.querySelector('[data-dc-snapshot]');
-    var c = document.querySelectorAll('.hp-moon canvas.hm-moonglow');
-    for (var i = 0; i < c.length; i++) if (!(snap && snap.contains(c[i]))) return c[i];
-    return null;
-  }
-  function ease(x) { return 1 - Math.pow(1 - x, 4); }   // fast through the month, slow into tonight
-  function prep(cv) {
-    if (cv.__lapse) return; cv.__lapse = 1;
-    var now = Date.now(), f = window.MoonPhase ? window.MoonPhase.fraction(now) : 0;
-    var from = now - f * SYN + 0.06 * SYN;                // a thin crescent just after the last new moon
-    if (from >= now) from = now - 0.9 * SYN;              // right after new moon: take most of a month instead
-    cv.setAttribute('data-at', String(Math.round(from)));
-    cv.style.opacity = '0'; cv.style.transition = 'opacity 0.9s ease';
-    var wait = 0;
-    (function ready() {
-      var texOk = window.MoonDebug && window.MoonDebug.tex;
-      if (!texOk && wait++ < 60) return setTimeout(ready, 50);   // up to 3 s for the surface map
-      cv.style.opacity = '1';
-      var t0 = performance.now(), span = now - from;
-      (function step(t) {
-        var x = Math.min(1, (t - t0) / DUR);
-        cv.setAttribute('data-at', String(Math.round(from + span * ease(x) + (Date.now() - now))));
-        if (x < 1) requestAnimationFrame(step); else cv.removeAttribute('data-at');
-      })(t0);
-    })();
-  }
-  (function look(n) {
-    var cv = live();
-    if (cv && window.MoonPhase) return prep(cv);
-    if (n < 200) setTimeout(function () { look(n + 1); }, 20);
-  })(0);
 })();
 </script>
 <script src="js/footglow.js" defer></script>
