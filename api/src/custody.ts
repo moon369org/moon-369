@@ -11,7 +11,7 @@
  * keep (a .custody.json), and only fingerprints go on the Tideline.
  */
 import { createHash } from 'node:crypto';
-import { canonical } from './field';
+import { canonical } from './field.js';
 
 export const CUSTODY_FORMAT = 'moon-custody/1';
 export const CUSTODY_KINDS = ['start', 'transfer', 'receive', 'check', 'end'] as const;

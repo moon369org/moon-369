@@ -1,4 +1,4 @@
-import { custodyStep, checkChain, stepSha256, CustodyError, type ChainStep } from './custody';
+import { custodyStep, checkChain, stepSha256, CustodyError, type ChainStep } from './custody.js';
 import { createHash, timingSafeEqual, X509Certificate } from 'node:crypto';
 import {
   SPEC_VERSION, EPOCH_UNIX_NS, LUNATION_NS, NUM, DEN, MOON_SECOND_SI, YEAR_DAYS, MOONS,
