@@ -25,6 +25,7 @@ import { type TicketStore, type TicketEvent, type Ticket, newId, sha256hex, isId
 import { makeRegistration, publicRegistration, isPhash, phashKind, hamming, bands, SIMILAR_BITS, registrantSlug, type RegistryStore, type Registration } from './registry.js';
 import { svgToPng } from './png.js';
 import { badgeSvg, receiptFromLink } from './badge.js';
+import { quantumCheck, QCheckError, realDeps as qDeps, type QDeps } from './qcheck.js';
 import { signResponse, SIGNED_TYPE, type SignedResponse, type KeyEndorsement } from './signed-response.js';
 import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_VERSIONS, PQ_OF, PQ_ALG_87, algOfKey, type Receipt } from './receipt.js';
 import { QUICKNET, BEACON_NETWORK, roundTimeNs, type Beacon, type Chain } from './beacon.js';
@@ -39,6 +40,8 @@ export interface RateLimiter { limit(o: { key: string; max?: number }): Promise<
 export interface KeyStore { get(keyHash: string): Promise<string | null> }
 
 export interface Env {
+  /** Tests: stand-ins for DNS and TLS in the quantum check. */
+  QCHECK?: QDeps;
   /** Open tier, keyed by client IP. Optional: without it, no limit is enforced. */
   RATE_LIMITER?: RateLimiter;
   /** Keyed tier, keyed by API key. */
@@ -937,7 +940,7 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
   if (!either && (postOnly ? req.method !== 'POST' : (req.method !== 'GET' && req.method !== 'HEAD')))
     return json({ error: { code: 'method_not_allowed', message: postOnly ? 'Use POST with a JSON body' : 'Use GET' } }, 405, postOnly ? { Allow: 'POST, OPTIONS' } : {});
 
-  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
+  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
   if (path === '/health') return json({ ok: true });
 
   if (path.startsWith(`/${API_VERSION}/admin/`)) return adminRoute(req, env, path);
@@ -1321,6 +1324,13 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
         const sha = recordSha256(rec);
         const out = checkReceipt(r, sha, env) as Record<string, unknown>;
         return json({ ...out, record_sha256: sha, record_matches: out.valid === true }, 200, { 'Cache-Control': 'no-store', ...planHdr });
+      }
+      case path === `/${API_VERSION}/quantum-check`: {
+        // Is a website's connection post-quantum? Two TLS handshakes to the site, nothing else sent.
+        try {
+          const out = await quantumCheck(q.get('host') ?? q.get('url') ?? '', env.QCHECK ?? qDeps);
+          return json(out, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+        } catch (e) { if (e instanceof QCheckError) throw new HttpError(400, 'bad_param', e.message); throw e; }
       }
       case path === `/${API_VERSION}/custody/sign`: {
         // Chain of custody: Moon builds the next step, signs its fingerprint, and hands it back. Nothing is kept.

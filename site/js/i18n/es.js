@@ -1836,6 +1836,7 @@
     "2 · HANDED OVER": "2 · ENTREGADO",
     "3 · RECEIVED": "3 · RECIBIDO",
     "Pearl St scene": "Escena de Pearl St",
-    "County crime lab · seal intact": "Laboratorio forense del condado · precinto intacto"
+    "County crime lab · seal intact": "Laboratorio forense del condado · precinto intacto",
+    "Is your website quantum-ready? Check it →": "¿Tu sitio web está listo para la era cuántica? Compruébalo →"
   }
 };

@@ -2040,6 +2040,7 @@
     "2 · HANDED OVER": "2 · REMIS",
     "3 · RECEIVED": "3 · REÇU",
     "Pearl St scene": "Scène de Pearl St",
-    "County crime lab · seal intact": "Laboratoire de police du comté · scellé intact"
+    "County crime lab · seal intact": "Laboratoire de police du comté · scellé intact",
+    "Is your website quantum-ready? Check it →": "Votre site est-il prêt pour le quantique ? Vérifiez-le →"
   }
 };

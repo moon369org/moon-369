@@ -2038,6 +2038,7 @@
     "2 · HANDED OVER": "2 · OVERGEDRAGEN",
     "3 · RECEIVED": "3 · ONTVANGEN",
     "Pearl St scene": "Plaats delict Pearl St",
-    "County crime lab · seal intact": "Forensisch lab van de county · zegel intact"
+    "County crime lab · seal intact": "Forensisch lab van de county · zegel intact",
+    "Is your website quantum-ready? Check it →": "Is je website klaar voor quantum? Controleer het →"
   }
 };

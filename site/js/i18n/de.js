@@ -2032,6 +2032,7 @@
     "2 · HANDED OVER": "2 · ÜBERGEBEN",
     "3 · RECEIVED": "3 · ERHALTEN",
     "Pearl St scene": "Tatort Pearl St",
-    "County crime lab · seal intact": "Kriminallabor des Bezirks · Siegel intakt"
+    "County crime lab · seal intact": "Kriminallabor des Bezirks · Siegel intakt",
+    "Is your website quantum-ready? Check it →": "Ist deine Website quantensicher? Jetzt prüfen →"
   }
 };

@@ -2040,6 +2040,7 @@
     "2 · HANDED OVER": "2 · CONSEGNATO",
     "3 · RECEIVED": "3 · RICEVUTO",
     "Pearl St scene": "Scena di Pearl St",
-    "County crime lab · seal intact": "Laboratorio della contea · sigillo intatto"
+    "County crime lab · seal intact": "Laboratorio della contea · sigillo intatto",
+    "Is your website quantum-ready? Check it →": "Il tuo sito è pronto per il quantistico? Verificalo →"
   }
 };
