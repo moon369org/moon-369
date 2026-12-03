@@ -60,6 +60,6 @@
     "vitest": "^2.1.9"
   },
   "bin": {
-    "moon369": "./bin/moon369.mjs"
+    "moon369": "bin/moon369.mjs"
   }
 }
