@@ -179,7 +179,7 @@
         hor = p; vis = visible(); stats(); landing = 'rising'; landT0 = performance.now(); draw(); anim();
       }).catch(function () { landing = null; draw(); });
     }
-    var cx = cv.getContext('2d');
+    var cx = cv.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     function X(az, W, pad) { var a = south ? az : (az + 180) % 360; a = Math.max(15, Math.min(345, a)); return pad + (a - 15) / 330 * (W - pad * 2); }
     function draw() {
       var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
@@ -339,7 +339,7 @@
       box.hidden = false;
       var c2 = box.querySelector('canvas'), W = Math.round(c2.clientWidth * dpr), Hh = Math.round(c2.clientHeight * dpr); if (!W || !Hh) return;
       if (c2.width !== W || c2.height !== Hh) { c2.width = W; c2.height = Hh; }
-      var g2 = c2.getContext('2d'), base = Hh - 4 * dpr, ppd = (cv.height - 88 * dpr - cv.height * 0.07) / 90 * 6;
+      var g2 = c2.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined)), base = Hh - 4 * dpr, ppd = (cv.height - 88 * dpr - cv.height * 0.07) / 90 * 6;
       g2.clearRect(0, 0, W, Hh);
       var pth = new Path2D(), n = 0;
       for (var rel = 15; rel <= 345; rel += 0.5) {

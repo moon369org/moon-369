@@ -27,7 +27,7 @@
     if (BLUR_OK) { ctx.filter = 'blur(' + px + 'px)'; paint(ctx); ctx.restore(); return; }
     var b = pool[W] || (pool[W] = document.createElement('canvas'));
     if (b.width !== W) { b.width = W; b.height = W; }
-    var c = b.getContext('2d');
+    var c = b.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     paint(c);
     var shift = W * 2 + 100;
@@ -98,7 +98,7 @@
     var n = Math.max(4, Math.ceil(r * 2)), key = kind + n + (kind === 'moon' && MAP ? 'm' : '');
     if (faces[key]) return faces[key];
     var cv = document.createElement('canvas'); cv.width = cv.height = n;
-    var c = cv.getContext('2d'), im = c.createImageData(n, n), d = im.data, R = n / 2;
+    var c = cv.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined)), im = c.createImageData(n, n), d = im.data, R = n / 2;
     for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
       var nx = (x + 0.5 - R) / R, ny = (y + 0.5 - R) / R, rr = nx * nx + ny * ny;
       var edge = Math.min(1, Math.max(0, (1 - Math.sqrt(rr)) * R + 0.5));
@@ -122,7 +122,7 @@
   // The parts that never move, drawn once per size and type.
   function base(type, W, g) {
     var st = document.createElement('canvas'); st.width = W; st.height = W;
-    var c = st.getContext('2d');
+    var c = st.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     var sunPaint = function (k) { return function (x) { disc(x, g.cx, g.cy, g.R * k, 'rgb(' + LIGHT + ')'); }; };
     if (type === 'total') {
       blurDraw(c, W, Math.max(1, Math.round(W / 9)), 0.45, 'lighter', sunPaint(1.06));
@@ -175,7 +175,7 @@
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr);
     if (!W) return;
     if (cv.width !== W) { cv.width = W; cv.height = W; }
-    var g = geo(type, W), ctx = cv.getContext('2d'), key = type + '|' + W;
+    var g = geo(type, W), ctx = cv.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined)), key = type + '|' + W;
     if (cv.__ecKey !== key) { cv.__ecKey = key; cv.__ecBase = base(type, W, g); }
     ctx.clearRect(0, 0, W, W);
     ctx.drawImage(cv.__ecBase, 0, 0);

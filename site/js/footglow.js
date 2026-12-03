@@ -55,7 +55,7 @@
     // properly) fall back onto the real spot. Full resolution, true Gaussian, one pass.
     var key = W + 'x' + H, b = blurPool[key] || (blurPool[key] = document.createElement('canvas'));
     if (b.width !== W || b.height !== H) { b.width = W; b.height = H; }
-    var c = b.getContext('2d');
+    var c = b.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     paint(c);
@@ -75,7 +75,7 @@
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var w = Math.max(1, Math.round(W / 2)), h = Math.max(1, Math.round(H / 2));
     if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
-    var o = off.getContext('2d');
+    var o = off.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     o.clearRect(0, 0, w, h);
 
     // The moon: the top of a circle shows above the footer line, with enough curve
@@ -155,7 +155,7 @@
       o.globalAlpha = 1;
     }
 
-    var ctx = cv.getContext('2d');
+    var ctx = cv.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     ctx.clearRect(0, 0, W, H);
     blurDraw(ctx, W, H, Math.max(2, Math.round(W / 800)), ALPHA * Math.max(0.6, Math.min(1, cv.clientWidth / 1200)), 'source-over', function (c) { c.drawImage(off, 0, 0, W, H); });   // gentler on phones
     // Space dust, lit by the moon: brighter near it, barely there further away.

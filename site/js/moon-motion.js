@@ -23,7 +23,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const T = 640, cv = document.createElement('canvas');
     cv.width = cv.height = Math.round(T * dpr);
-    const c = cv.getContext('2d');
+    const c = cv.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
     c.scale(dpr, dpr);
     // Mostly faint pinpricks, a few brighter stars. Kept sparse so the page stays calm.
     const KINDS = [
@@ -59,7 +59,7 @@
       const w = Math.max(1, Math.round(sky.clientWidth * dpr)), h = Math.max(1, Math.round(sky.clientHeight * dpr));
       if (field.width === w && field.height === h) return;
       field.width = w; field.height = h;
-      const g = field.getContext('2d');
+      const g = field.getContext('2d', (/Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined));
       g.fillStyle = g.createPattern(cv, 'repeat'); g.fillRect(0, 0, w, h);
     };
     sky.appendChild(field);

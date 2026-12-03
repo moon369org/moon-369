@@ -17,7 +17,11 @@
   if (window.__moonglow) return; window.__moonglow = true;
   var INK = '233,228,216';
   // Paste MoonDebug into the browser console to see how the moon was drawn here.
-  window.MoonDebug = window.MoonDebug || { version: '2026-12-02g' };
+  window.MoonDebug = window.MoonDebug || { version: '2026-12-02i' };
+  // Firefox hands canvases above a certain size to the graphics card, and on some Windows setups those
+  // drop images drawn onto them: the big moon showed only its rays, while the small one (drawn in
+  // software) was fine. In Firefox every moon canvas asks to stay in software, like the small one.
+  var CTX = /Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined;
   var SCALE = 1.9; // canvas size relative to the moon, so the glow has room to fade out
   function wave(t, s) { return Math.sin(t * 0.31 + s) * 0.55 + Math.sin(t * 0.173 + s * 2.1) * 0.3 + Math.sin(t * 0.071 + s * 3.7) * 0.15; }
 
@@ -40,7 +44,7 @@
     // properly) fall back onto the real spot. Full resolution, true Gaussian, one pass.
     var key = W + 'x' + H, b = blurPool[key] || (blurPool[key] = document.createElement('canvas'));
     if (b.width !== W || b.height !== H) { b.width = W; b.height = H; }
-    var c = b.getContext('2d');
+    var c = b.getContext('2d', CTX);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     paint(c);
@@ -163,7 +167,7 @@
     var W = Math.round(cv.clientWidth * dpr);
     if (!W) return;
     if (cv.width !== W) { cv.width = W; cv.height = W; }
-    var ctx = cv.getContext('2d'), u = W / 404;
+    var ctx = cv.getContext('2d', CTX), u = W / 404;
     var cx = W / 2, cy = W / 2, R = W / SCALE / 2;
     var at = +cv.getAttribute('data-at') || Date.now();   // data-at="<unix ms>" shows the moon at another moment
     var f = window.MoonPhase ? window.MoonPhase.fraction(at) : 0.17;
@@ -223,9 +227,20 @@
           }
         } else face = lit;
         if (face) { try { ctx.drawImage(face, 0, 0); } catch (e) { ctx.drawImage(plain, 0, 0); if (window.console) console.error('Moon: face failed', e); } }
-      })(st.getContext('2d'));
+      })(st.getContext('2d', CTX));
+      // Firefox on some Windows graphics setups silently draws nothing when one canvas is drawn onto
+      // another. So the finished moon is turned into an ImageBitmap (from its pixels where read-back is
+      // honest, else from the canvas) and that is what goes on screen. Until it's ready, the canvas is used.
+      cv.__stBmp = null;
+      if (window.createImageBitmap && !cv.__stBmpFailed) {
+        var want = sk;
+        var src = st;
+        try { if (window.MoonPixels && window.MoonPixels.readOK) src = st.getContext('2d', CTX).getImageData(0, 0, W, W); } catch (e) { src = st; }
+        createImageBitmap(src).then(function (b) { if (cv.__moonKey === want) { cv.__stBmp = b; window.MoonDebug.stVia = 'bitmap'; } })
+          .catch(function () { cv.__stBmpFailed = true; window.MoonDebug.stVia = 'canvas'; });
+      }
     }
-    ctx.drawImage(st, 0, 0);
+    ctx.drawImage(cv.__stBmp || st, 0, 0);
 
     // Rays on the lit limb only.
     blurDraw(ctx, W, W, Math.max(1, Math.round(W / 340)), BLUR_OK ? 1 : 0.2, 'lighter', function (ctx) {   // iPhone: rays 80% softer
