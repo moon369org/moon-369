@@ -1,3 +1,4 @@
+import { custodyStep, checkChain, stepSha256, CustodyError, type ChainStep } from './custody';
 import { createHash, timingSafeEqual, X509Certificate } from 'node:crypto';
 import {
   SPEC_VERSION, EPOCH_UNIX_NS, LUNATION_NS, NUM, DEN, MOON_SECOND_SI, YEAR_DAYS, MOONS,
@@ -907,17 +908,17 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
     if (gate instanceof Response) return gate;
     return tsaResponse(req, env, { 'X-Moon-Plan': gate.plan }, registrantOf(gate));
   }
-  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify`;
+  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify`;
   const either = path === `/${API_VERSION}/tickets` || path.startsWith(`/${API_VERSION}/tickets/`) || path === `/${API_VERSION}/passes` || path.startsWith(`/${API_VERSION}/passes/`) || path === `/${API_VERSION}/stays` || path.startsWith(`/${API_VERSION}/stays/`) || path.startsWith(`/${API_VERSION}/events/`);   // tickets, passes, stays and events: GET to read, POST to change
   if (!either && (postOnly ? req.method !== 'POST' : (req.method !== 'GET' && req.method !== 'HEAD')))
     return json({ error: { code: 'method_not_allowed', message: postOnly ? 'Use POST with a JSON body' : 'Use GET' } }, 405, postOnly ? { Allow: 'POST, OPTIONS' } : {});
 
-  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
+  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
   if (path === '/health') return json({ ok: true });
 
   if (path.startsWith(`/${API_VERSION}/admin/`)) return adminRoute(req, env, path);
 
-  const signing = req.method === 'POST' && (path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/evidence`);
+  const signing = req.method === 'POST' && (path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/evidence`);
   const gate = await authAndLimit(req, env, signing);
   if (gate instanceof Response) return gate;
   const planHdr = { 'X-Moon-Plan': gate.plan };
@@ -1296,6 +1297,28 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
         const sha = recordSha256(rec);
         const out = checkReceipt(r, sha, env) as Record<string, unknown>;
         return json({ ...out, record_sha256: sha, record_matches: out.valid === true }, 200, { 'Cache-Control': 'no-store', ...planHdr });
+      }
+      case path === `/${API_VERSION}/custody/sign`: {
+        // Chain of custody: Moon builds the next step, signs its fingerprint, and hands it back. Nothing is kept.
+        if (!env.SIGNER) throw new HttpError(503, 'signing_unavailable', 'Signing is not configured on this deployment');
+        const body = await readJson(req, 65_536);
+        let statement;
+        try { statement = custodyStep(body); } catch (e) { if (e instanceof CustodyError) throw new HttpError(400, 'bad_param', e.message); throw e; }
+        const sha = stepSha256(statement);
+        const label = 'Custody: ' + statement.kind + (statement.step === 1 ? '' : ' · step ' + statement.step);
+        const signed = await signNow(env, sha, undefined, { ...whoFrom(body, gate), label });
+        return json({ statement, step_sha256: sha, chain: statement.chain ?? sha, ...signed,
+          check: 'SHA-256 of "moon-custody/1\n" + the statement as canonical JSON (keys sorted) must equal receipt.sha256. POST /v1/custody/verify {steps: [{statement, receipt}, ...]} checks the whole chain.' }, 200, { 'Cache-Control': 'no-store', ...planHdr });
+      }
+      case path === `/${API_VERSION}/custody/verify`: {
+        const body = await readJson(req, 4_194_304);
+        const steps = Array.isArray(body.steps) ? body.steps as ChainStep[] : null;
+        if (!steps || steps.length === 0 || steps.length > 500) throw new HttpError(400, 'bad_param', 'steps must be the chain in order: 1 to 500 objects like {"statement": {...}, "receipt": {...}}');
+        const out = checkChain(steps, (r, sha) => {
+          try { return checkReceipt(r as Receipt, sha, env) as { valid: boolean; reason?: string; utc?: string; moonmark?: string }; }
+          catch { return { valid: false, reason: 'not a receipt' }; }
+        });
+        return json(out, 200, { 'Cache-Control': 'no-store', ...planHdr });
       }
       case path === `/${API_VERSION}/verify/batch`: {
         // Check up to 100 receipts in one call: { "items": [ { "receipt": {...}, "sha256"?: "<hex>" }, ... ] }.

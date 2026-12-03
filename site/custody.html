@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.moonTrack=function(n,d){try{window.va('event',{name:n,data:d||{}})}catch(e){}};</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="preload" href="/assets/fonts/syncopate-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<script>document.documentElement.classList.add('mm-js')</script>
+<title>Chain of Custody · Moon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Record every handoff of an item, signed by both sides and linked in order. Anyone can check the whole chain. Free, worldwide.">
+<link rel="canonical" href="https://moon369.org/custody">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Moon">
+<meta property="og:url" content="https://moon369.org/custody">
+<meta property="og:title" content="Chain of Custody · Moon">
+<meta property="og:description" content="Record every handoff of an item, signed by both sides and linked in order. Anyone can check the whole chain. Free, worldwide.">
+<meta property="og:image" content="https://moon369.org/assets/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Moon, over a photograph of the moon">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chain of Custody · Moon">
+<meta name="twitter:description" content="Record every handoff of an item, signed by both sides and linked in order. Anyone can check the whole chain. Free, worldwide.">
+<meta name="twitter:image" content="https://moon369.org/assets/og/home.jpg">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0B0D">
+<meta name="apple-mobile-web-app-title" content="Moon">
+<meta name="application-name" content="Moon">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-64.png" type="image/png">
+<style>x-dc{display:none}html,body{background:#0B0B0D}html{scrollbar-width:thin;scrollbar-color:#2E3035 #0B0B0D}
+*{scrollbar-width:thin;scrollbar-color:#2E3035 transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#24262A;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#3A3B3F;background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+p,li,summary,figcaption,blockquote{text-wrap:pretty}h1,h2,h3{text-wrap:balance}
+@keyframes hdDown{from{transform:translateY(-100%)}to{transform:none}}
+header.hd-stuck{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(11,11,13,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:hdDown .38s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){header.hd-stuck{animation:none}}
+
+
+.cu-eye{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.3em;color:#8A8B8F}
+.cu-p{margin:0;max-width:680px;font-size:17px;line-height:1.65;color:#B9B6AE}
+.cu-h2{margin:0;font-family:'Syncopate',sans-serif;font-weight:700;font-size:clamp(18px,2vw,24px);letter-spacing:.08em}
+.cu-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
+.cu-card{border:1px solid #24262A;padding:28px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.cu-card h3,.cu-form h3{margin:0;font-family:'Syncopate',sans-serif;font-weight:700;font-size:12px;letter-spacing:.22em}
+.cu-f{display:flex;flex-direction:column;gap:8px;min-width:0}.cu-f[hidden]{display:none}
+.cu-f span{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;color:#8A8B8F}
+.cu-f i{font-style:normal;font-size:13px;color:#6E6F74}
+.cu-f input:not([type=file]),.cu-f textarea{background:#0B0B0D;border:1px solid #2E3035;color:#E9E4D8;font:15px/1.4 Inter,sans-serif;padding:12px 14px;border-radius:0;min-height:46px;box-sizing:border-box;width:100%;resize:vertical}
+.cu-f input:focus,.cu-f textarea:focus{outline:none;border-color:#8A8B8F}
+.cu-f input[type=file]{font:13px 'JetBrains Mono',monospace;color:#8A8B8F;max-width:100%}.cu-f input[type=file]::file-selector-button{font:700 10px Syncopate,sans-serif;letter-spacing:.2em;background:none;color:#E9E4D8;border:1px solid #2E3035;padding:0 16px;min-height:44px;margin-right:14px;cursor:pointer;text-transform:uppercase}.cu-f input[type=file]::file-selector-button:hover{border-color:#8A8B8F}
+.cu-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cu-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.cu-btn{font-family:'Syncopate',sans-serif;font-weight:700;font-size:11px;letter-spacing:.22em;padding:0 24px;min-height:48px;background:#E9E4D8;color:#0B0B0D;border:1px solid #E9E4D8;cursor:pointer}
+.cu-btn:disabled{opacity:.5;cursor:default}.cu-btn.ghost{background:none;color:#E9E4D8;border-color:#2E3035}
+.cu-msg{font-family:'JetBrains Mono',monospace;font-size:13px;color:#8A8B8F}.cu-msg.bad{color:#E0A49C}
+.cu-drop{border:1px dashed #2E3035;padding:36px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;position:relative}
+.cu-drop.over{border-color:#E9E4D8}.cu-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cu-drop b{font-family:'Syncopate',sans-serif;font-size:11px;letter-spacing:.22em}.cu-drop span{font-size:14px;color:#8A8B8F}
+.cu-last{background:none;border:none;color:#E9E4D8;font:13px 'JetBrains Mono',monospace;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0;align-self:flex-start}
+.cu-spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #2E3035;border-top-color:#E9E4D8;animation:cuSpin .8s linear infinite;vertical-align:middle}@keyframes cuSpin{to{transform:rotate(360deg)}}
+.cu-view{display:flex;flex-direction:column;gap:36px;scroll-margin-top:96px}.cu-view[hidden]{display:none}
+.cu-verdict{display:flex;flex-direction:column;align-items:flex-start;gap:14px}.cu-verdict p{margin:0;font-size:16px;line-height:1.6;color:#B9B6AE}
+.cu-what{font-family:'JetBrains Mono',monospace;font-size:14px;color:#E9E4D8}
+.cu-vs{display:inline-flex;align-items:center;gap:11px;padding:10px 18px 10px 14px;border-radius:999px;border:1px solid #2E3035;font-family:'Syncopate',sans-serif;font-size:12px;letter-spacing:.16em}
+.cu-vs b{font-weight:700}.cu-vs svg{width:28px;height:auto;flex:none}.cu-vs.bad{border-color:#8A4B44;color:#E0A49C}
+.cu-ck{width:16px;height:16px;border-radius:50%;background:#7FBF8E;position:relative;flex:none}.cu-ck::after{content:"";position:absolute;left:5.2px;top:2.4px;width:3.6px;height:7.6px;border:solid #0B0B0D;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cu-x{font:700 13px 'JetBrains Mono',monospace}
+.cu-issues{margin:0;padding-left:18px;color:#E0A49C;font-size:15px;line-height:1.7}.cu-issues li,.cu-st p,.cu-keep p,.cu-f i{text-wrap:pretty}
+.cu-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cu-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:16px;position:relative;padding-bottom:28px}
+.cu-steps li::before{content:"";position:absolute;left:6px;top:18px;bottom:0;width:1px;background:#2E3035}.cu-steps li:last-child::before{display:none}
+.cu-dot{width:13px;height:13px;border-radius:50%;border:1px solid #E9E4D8;margin-top:4px;background:#0B0B0D;position:relative;z-index:1}
+.cu-steps li.bad .cu-dot{border-color:#E0A49C;background:#3A1E1B}
+.cu-st{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.cu-st-h{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:#8A8B8F}
+.cu-st-h time{letter-spacing:.04em}
+.cu-st b{font-size:17px;font-weight:600}.cu-st b i{font-style:normal;font-weight:400;color:#8A8B8F}
+.cu-st em{font-style:normal;font-size:14px;color:#8A8B8F}.cu-st p{margin:0;font-size:15px;line-height:1.55;color:#B9B6AE}
+.cu-st moon-verified{margin-top:6px}
+.cu-form{border:1px solid #24262A;padding:28px;display:flex;flex-direction:column;gap:18px;max-width:640px}
+.cu-kinds{display:flex;flex-wrap:wrap;gap:10px}
+.cu-kinds label{position:relative}.cu-kinds input{position:absolute;opacity:0}
+.cu-kinds span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #2E3035;font:13px 'JetBrains Mono',monospace;cursor:pointer}
+.cu-kinds input:checked+span{border-color:#E9E4D8;background:#E9E4D8;color:#0B0B0D}.cu-kinds input:focus-visible+span{outline:2px solid #E9E4D8;outline-offset:2px}
+.cu-keep{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}.cu-keep p{margin:0;max-width:520px;font-size:14px;line-height:1.6;color:#8A8B8F}
+.cu-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.cu-how div{display:flex;flex-direction:column;gap:10px}.cu-how b{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.24em;color:#8A8B8F;font-weight:400}
+.cu-how p{margin:0;font-size:16px;line-height:1.6;color:#B9B6AE}
+@media (max-width:900px){.cu-grid,.cu-how{grid-template-columns:1fr}}
+@media (max-width:640px){.cu-card,.cu-form{padding:20px}.cu-two{grid-template-columns:1fr}}
+</style>
+
+<script src="js/preact.umd.js" defer></script>
+<script src="js/header.js" defer></script>
+<script src="/embed/moon.js" defer></script>
+<script src="js/custody.js" defer></script>
+<script src="js/dc-lite.js" defer></script>
+<link rel="stylesheet" href="assets/moon-motion.css">
+<script src="js/moon-motion.js" defer></script>
+<!-- page styles -->
+<style>
+body{margin:0;background:#0B0B0D}
+a{color:#E9E4D8;text-decoration:none}a:hover{color:#FFFFFF}
+.pk-a,.pk-b,.pk-f{animation-duration:1.6s;animation-iteration-count:infinite;animation-fill-mode:both}
+.pk-a{animation-name:pkA}.pk-b{animation-name:pkB}.pk-f{animation-name:pkF}
+@keyframes pkA{0%{transform:translateX(0);animation-timing-function:cubic-bezier(.45,0,.55,1)}48%,52%{transform:translateX(-30px);animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{transform:translateX(0)}}
+@keyframes pkB{0%{transform:translateX(0);animation-timing-function:cubic-bezier(.45,0,.55,1)}48%,52%{transform:translateX(30px);animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{transform:translateX(0)}}
+@keyframes pkF{0%{opacity:1;animation-timing-function:cubic-bezier(.4,0,.6,1)}36%,54%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.6,1)}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pk-a,.pk-b,.pk-f{animation:none}}
+@media (max-width: 720px){
+header > div{padding:16px 20px!important;gap:12px 16px!important}
+nav[aria-label="Main"]{gap:10px 18px!important;font-size:10px!important;letter-spacing:.18em!important}
+nav[aria-label="Main"] a{min-height:44px;display:inline-flex!important;align-items:center}
+nav[aria-label="Main"] a[style*="padding: 14px 22px"]{padding:0 14px!important}
+[style*="padding: 140px 32px"],[style*="padding: 160px 32px"],[style*="padding: 120px 32px"]{padding:72px 20px!important}
+[style*="padding: 120px 32px 140px"]{padding:56px 20px 80px!important}
+[style*="padding: 100px 32px 90px"]{padding:56px 20px 48px!important}
+[style*="padding: 64px 32px 120px"],[style*="padding: 80px 32px 120px"]{padding:40px 20px 80px!important}
+[style*="padding: 40px 32px"]{padding:32px 20px!important}
+[style*="padding: 40px 48px"]{padding:28px 22px!important}
+[style*="padding: 40px; display: flex"]{padding:24px!important;gap:24px!important}
+[style*="gap: 104px"]{gap:72px!important}
+[style*="gap: 80px"]{gap:48px!important}
+[style*="gap: 64px"]{gap:40px!important}
+[style*="gap: 56px"]{gap:36px!important}
+pre{font-size:12.5px!important}
+.mw-hint{display:block!important}
+}
+@media (max-width: 720px){
+footer > div{flex-direction:column!important;align-items:center!important;text-align:center;gap:28px!important}
+footer > div > div:first-child{align-items:center!important}
+footer > div > div:last-child{justify-content:center!important;gap:22px!important}
+footer > div > div:first-child svg{width:64px!important}
+}
+</style>
+<style id="ft-css">::selection{background:#24262A}::-moz-selection{background:#24262A}.ft{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:64px 32px 32px;display:grid;grid-template-columns:2.6fr minmax(220px,1fr);gap:48px 64px;font-family:Inter,sans-serif;box-sizing:border-box}.ft-brand{order:2;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;text-align:right}.ft-cols{order:1}.ft-base{order:3}.ft-brand p{margin:18px 0 0;font-size:14px;line-height:1.65;color:#8A8B8F;white-space:nowrap}.ft-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}.ft-h{margin:0 0 14px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.2em;color:#5E6064}.ft-col a{display:block;width:fit-content;font-size:14px;line-height:1.4;color:#A2A3A7;padding:7px 0;text-decoration:none}.ft-col a:hover{color:#E9E4D8}.ft-base{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;border-top:1px solid #1C1D20;padding-top:24px;font-size:13px;color:#5E6064}@media (max-width:860px){.ft{grid-template-columns:1fr;gap:40px;padding:48px 20px 28px}.ft-brand{order:0;justify-self:center;align-items:center;text-align:center}.ft-base{flex-direction:column;align-items:center;text-align:center}.ft-brand p{white-space:normal}.ft-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}.ft-col a{padding:10px 0}}</style>
+<script src="/js/i18n.js" defer></script>
+</head>
+<body>
+<!--snapshot--><div data-dc-snapshot="">
+<div style="background: rgb(11, 11, 13); color: rgb(233, 228, 216); font-family: Inter, sans-serif; min-height: 100vh;">
+
+<header style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
+<a href="/" aria-label="Moon home" style="display: block;">
+<svg aria-hidden="true" viewBox="-10 -10 424 120" style="width: 132px; height: 37px; display: block;">
+<path d="M4,100 V4 L48,64 L92,4 V100" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8; stroke-linejoin: bevel;"></path>
+<circle cx="172" cy="50" r="46" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8;"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 18;"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8;"></circle>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 18;"></path>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8;"></path>
+<path d="M312,100 V4 L400,96 V0" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8; stroke-linejoin: bevel;"></path>
+</svg>
+</a>
+<nav aria-label="Main" id="mm-nav" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: Syncopate, sans-serif; font-size: 11px; letter-spacing: 0.28em;">
+<a href="/night">YOUR MOON</a>
+<a href="/uses">USES</a>
+<a href="/tideline">TIDELINE</a>
+<a href="/trust">TRUST</a>
+<a href="/api">API</a>
+<a href="/verify">VERIFY</a>
+<a href="/sign" style="padding: 14px 22px; border: 1px solid rgb(233, 228, 216); min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center;">SIGN A FILE</a>
+</nav>
+<button type="button" class="mm-burger" aria-label="Menu" aria-controls="mm-nav" aria-expanded="false"><span></span><span></span></button></div>
+</header>
+<section style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 100px 32px 72px; display: flex; flex-direction: column; gap: 28px;">
+<div class="cu-eye">EVERY HANDOFF, SIGNED</div>
+<h1 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1;">CHAIN OF&nbsp;CUSTODY</h1>
+<p class="cu-p">Record who held an item, from the moment it was collected to the last handoff. Each step is signed by Moon and linked to the one before it, so no step can be changed, removed or slipped in later without breaking&nbsp;the&nbsp;chain.</p>
+</div>
+</section>
+<section style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 72px 32px; display: flex; flex-direction: column; gap: 40px;">
+<div class="cu-grid">
+<form class="cu-card" data-cu-start="">
+<h3>START A CHAIN</h3>
+<div class="cu-two"><label class="cu-f"><span>ITEM</span><input name="label" maxlength="120" placeholder="e.g. Evidence bag 0412"></label>
+<label class="cu-f"><span>SEAL OR TAG NUMBER</span><input name="seal" maxlength="80" placeholder="Optional"></label></div>
+<label class="cu-f"><span>FILE</span><input type="file" name="file"><i>Optional. For a digital item, its fingerprint is made on your device and the file never&nbsp;leaves&nbsp;it.</i></label>
+<div class="cu-two"><label class="cu-f"><span>YOUR NAME</span><input name="by" maxlength="80"></label>
+<label class="cu-f"><span>PLACE</span><input name="place" maxlength="120" placeholder="Optional"></label></div>
+<label class="cu-f"><span>NOTE</span><textarea name="note" maxlength="1000" rows="2" placeholder="Optional"></textarea></label>
+<label class="cu-f"><span>PHOTOS</span><input type="file" name="photos" accept="image/*"><i>Only their fingerprints are sent. The photos stay with&nbsp;you.</i></label>
+<div class="cu-row"><button type="submit" class="cu-btn">SIGN THE FIRST STEP</button><span class="cu-msg" data-cu-msg="" role="status"></span></div>
+</form>
+<div class="cu-card">
+<h3>OPEN A CHAIN</h3>
+<p class="cu-p" style="font-size: 15px;">Check a chain someone gave you, or add the next step to&nbsp;your&nbsp;own.</p>
+<label class="cu-drop" data-cu-open=""><input type="file" accept=".json,application/json" aria-label="Open a chain file"><b>DROP A .CUSTODY.JSON</b><span>or tap to choose&nbsp;the&nbsp;file</span></label>
+<span class="cu-msg" data-cu-open-msg="" role="status"></span>
+<button type="button" class="cu-last" data-cu-last="">Open the last chain from this device</button>
+</div>
+</div>
+<div class="cu-view" data-cu-view=""></div>
+</div>
+</section>
+<section>
+<div style="max-width: 1280px; margin: 0px auto; padding: 72px 32px 110px; display: flex; flex-direction: column; gap: 36px;">
+<h2 class="cu-h2">HOW IT HOLDS</h2>
+<div class="cu-how">
+<div><b>01 · BOTH SIDES SIGN</b><p>A handoff takes two steps: the holder signs it over, and the person receiving it signs that they have it. Until they do, the chain shows it&nbsp;in&nbsp;transit.</p></div>
+<div><b>02 · EVERY STEP IS LINKED</b><p>Each step carries the fingerprint of the one before it. Change, remove or reorder a step and the chain check shows exactly&nbsp;where&nbsp;it&nbsp;broke.</p></div>
+<div><b>03 · MOON KEEPS NOTHING</b><p>The chain lives in the file you keep. Moon signs each step and logs only its fingerprint on the Tideline, so it can't be backdated&nbsp;or&nbsp;erased.</p></div>
+</div>
+<p class="cu-p" style="font-size: 15px; color: rgb(138, 139, 143);">Names are as stated by the people who sign each step. Developers can use the API: POST /v1/custody/sign and POST&nbsp;/v1/custody/verify.</p>
+</div>
+</section>
+<footer style="border-top: 1px solid rgb(28, 29, 32);"><canvas class="ft-glow" aria-hidden="true"></canvas>
+<nav class="ft" aria-label="Footer">
+<div class="ft-brand"><a href="/" aria-label="Moon home"><svg aria-hidden="true" viewBox="-80 -52 160 104" style="width: 64px; height: auto; display: block;"><circle cx="-30" cy="0" r="46" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 20;"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></circle><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 20;"></path><path d="M11.61,19.61 A46,46 0 0 1 -16.83,44.07" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></path></svg></a><p>Worldwide time, locked to the Moon.<br>Signed, checkable and open to everyone.</p></div>
+<div class="ft-cols"><div class="ft-col"><div class="ft-h">MAKE</div><a href="/app">Moon app</a><a href="/m">Moonmark</a><a href="/tickets">Tickets</a><a href="/passes">Passes</a><a href="/stays">Stays</a><a href="/night">Your Moon</a><a href="/sky-check">Sky Check</a><a href="/calendar">Calendar</a><a href="/eclipses">Eclipses</a><a href="/full-moon">Full moons</a><a href="/field">Field Log</a></div><div class="ft-col"><div class="ft-h">PROVE</div><a href="/sign">Sign a file</a><a href="/verify">Verify a file</a><a href="/notarize">Notarize</a><a href="/certificate">Certificates</a><a href="/tideline">Tideline</a><a href="/audit">Audit</a><a href="/evidence">Evidence</a><a href="/custody">Chain of custody</a></div><div class="ft-col"><div class="ft-h">BUILD</div><a href="/api">API</a><a href="/examples">Examples</a><a href="/widgets">Widgets</a><a href="/verified">Verified badge</a><a href="/guides">Guides</a><a href="/uses">Uses</a><a href="/status">Status</a></div><div class="ft-col"><div class="ft-h">LEARN</div><a href="/trust">Trust</a><a href="/see">See it work</a><a href="/quantum">Quantum</a><a href="/press">Press</a><a href="/#faq">FAQ</a></div></div>
+<div class="ft-base"><span>Moon · The new standard for time</span><a href="https://x.com/M00N_369" target="_blank" rel="noopener" aria-label="Moon on X" style="display: inline-flex; align-items: center; gap: 8px; color: rgb(138, 139, 143); text-decoration: none;"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>@M00N_369</a><span>Open source under the MIT license</span></div>
+</nav>
+</footer>
+
+</div>
+</div><!--/snapshot-->
+<template data-dc>
+<div style="background: #0B0B0D; color: #E9E4D8; font-family: 'Inter', sans-serif; min-height: 100vh">
+
+<header style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
+<a href="/" aria-label="Moon home" style="display: block">
+<svg aria-hidden="true" viewBox="-10 -10 424 120" style="width: 132px; height: 37px; display: block">
+<path d="M4,100 V4 L48,64 L92,4 V100" style="fill: none; stroke: #E9E4D8; stroke-width: 8; stroke-linejoin: bevel"></path>
+<circle cx="172" cy="50" r="46" style="fill: none; stroke: #E9E4D8; stroke-width: 8"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: #0B0B0D; stroke-width: 18"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: #E9E4D8; stroke-width: 8"></circle>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: #0B0B0D; stroke-width: 18"></path>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: #E9E4D8; stroke-width: 8"></path>
+<path d="M312,100 V4 L400,96 V0" style="fill: none; stroke: #E9E4D8; stroke-width: 8; stroke-linejoin: bevel"></path>
+</svg>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: 'Syncopate', sans-serif; font-size: 11px; letter-spacing: 0.28em">
+<a href="/night">YOUR MOON</a>
+<a href="/uses">USES</a>
+<a href="/tideline">TIDELINE</a>
+<a href="/trust">TRUST</a>
+<a href="/api">API</a>
+<a href="/verify">VERIFY</a>
+<a href="/sign" style="padding: 14px 22px; border: 1px solid #E9E4D8; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center">SIGN A FILE</a>
+</nav>
+</div>
+</header>
+<section style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 100px 32px 72px; display: flex; flex-direction: column; gap: 28px">
+<div class="cu-eye">EVERY HANDOFF, SIGNED</div>
+<h1 style="margin: 0; font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1">CHAIN OF&nbsp;CUSTODY</h1>
+<p class="cu-p">Record who held an item, from the moment it was collected to the last handoff. Each step is signed by Moon and linked to the one before it, so no step can be changed, removed or slipped in later without breaking&nbsp;the&nbsp;chain.</p>
+</div>
+</section>
+<section style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 72px 32px; display: flex; flex-direction: column; gap: 40px">
+<div class="cu-grid">
+<form class="cu-card" data-cu-start>
+<h3>START A CHAIN</h3>
+<div class="cu-two"><label class="cu-f"><span>ITEM</span><input name="label" maxlength="120" placeholder="e.g. Evidence bag 0412"></label>
+<label class="cu-f"><span>SEAL OR TAG NUMBER</span><input name="seal" maxlength="80" placeholder="Optional"></label></div>
+<label class="cu-f"><span>FILE</span><input type="file" name="file"><i>Optional. For a digital item, its fingerprint is made on your device and the file never&nbsp;leaves&nbsp;it.</i></label>
+<div class="cu-two"><label class="cu-f"><span>YOUR NAME</span><input name="by" required maxlength="80"></label>
+<label class="cu-f"><span>PLACE</span><input name="place" maxlength="120" placeholder="Optional"></label></div>
+<label class="cu-f"><span>NOTE</span><textarea name="note" maxlength="1000" rows="2" placeholder="Optional"></textarea></label>
+<label class="cu-f"><span>PHOTOS</span><input type="file" name="photos" accept="image/*" multiple><i>Only their fingerprints are sent. The photos stay with&nbsp;you.</i></label>
+<div class="cu-row"><button type="submit" class="cu-btn">SIGN THE FIRST STEP</button><span class="cu-msg" data-cu-msg role="status"></span></div>
+</form>
+<div class="cu-card">
+<h3>OPEN A CHAIN</h3>
+<p class="cu-p" style="font-size: 15px">Check a chain someone gave you, or add the next step to&nbsp;your&nbsp;own.</p>
+<label class="cu-drop" data-cu-open><input type="file" accept=".json,application/json" aria-label="Open a chain file"><b>DROP A .CUSTODY.JSON</b><span>or tap to choose&nbsp;the&nbsp;file</span></label>
+<span class="cu-msg" data-cu-open-msg role="status"></span>
+<button type="button" class="cu-last" data-cu-last hidden>Open the last chain from this device</button>
+</div>
+</div>
+<div class="cu-view" data-cu-view hidden></div>
+</div>
+</section>
+<section>
+<div style="max-width: 1280px; margin: 0 auto; padding: 72px 32px 110px; display: flex; flex-direction: column; gap: 36px">
+<h2 class="cu-h2">HOW IT HOLDS</h2>
+<div class="cu-how">
+<div><b>01 · BOTH SIDES SIGN</b><p>A handoff takes two steps: the holder signs it over, and the person receiving it signs that they have it. Until they do, the chain shows it&nbsp;in&nbsp;transit.</p></div>
+<div><b>02 · EVERY STEP IS LINKED</b><p>Each step carries the fingerprint of the one before it. Change, remove or reorder a step and the chain check shows exactly&nbsp;where&nbsp;it&nbsp;broke.</p></div>
+<div><b>03 · MOON KEEPS NOTHING</b><p>The chain lives in the file you keep. Moon signs each step and logs only its fingerprint on the Tideline, so it can&#39;t be backdated&nbsp;or&nbsp;erased.</p></div>
+</div>
+<p class="cu-p" style="font-size: 15px; color: #8A8B8F">Names are as stated by the people who sign each step. Developers can use the API: POST /v1/custody/sign and POST&nbsp;/v1/custody/verify.</p>
+</div>
+</section>
+<footer style="border-top: 1px solid #1C1D20"><canvas class="ft-glow" aria-hidden="true"></canvas>
+<nav class="ft" aria-label="Footer">
+<div class="ft-brand"><a href="/" aria-label="Moon home"><svg aria-hidden="true" viewBox="-80 -52 160 104" style="width: 64px; height: auto; display: block"><circle cx="-30" cy="0" r="46" style="fill: none; stroke: #3A3C41; stroke-width: 9"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: #0B0B0D; stroke-width: 20"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: #3A3C41; stroke-width: 9"></circle><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" style="fill: none; stroke: #0B0B0D; stroke-width: 20"></path><path d="M11.61,19.61 A46,46 0 0 1 -16.83,44.07" style="fill: none; stroke: #3A3C41; stroke-width: 9"></path></svg></a><p>Worldwide time, locked to the Moon.<br>Signed, checkable and open to everyone.</p></div>
+<div class="ft-cols"><div class="ft-col"><div class="ft-h">MAKE</div><a href="/app">Moon app</a><a href="/m">Moonmark</a><a href="/tickets">Tickets</a><a href="/passes">Passes</a><a href="/stays">Stays</a><a href="/night">Your Moon</a><a href="/sky-check">Sky Check</a><a href="/calendar">Calendar</a><a href="/eclipses">Eclipses</a><a href="/full-moon">Full moons</a><a href="/field">Field Log</a></div><div class="ft-col"><div class="ft-h">PROVE</div><a href="/sign">Sign a file</a><a href="/verify">Verify a file</a><a href="/notarize">Notarize</a><a href="/certificate">Certificates</a><a href="/tideline">Tideline</a><a href="/audit">Audit</a><a href="/evidence">Evidence</a><a href="/custody">Chain of custody</a></div><div class="ft-col"><div class="ft-h">BUILD</div><a href="/api">API</a><a href="/examples">Examples</a><a href="/widgets">Widgets</a><a href="/verified">Verified badge</a><a href="/guides">Guides</a><a href="/uses">Uses</a><a href="/status">Status</a></div><div class="ft-col"><div class="ft-h">LEARN</div><a href="/trust">Trust</a><a href="/see">See it work</a><a href="/quantum">Quantum</a><a href="/press">Press</a><a href="/#faq">FAQ</a></div></div>
+<div class="ft-base"><span>Moon · The new standard for time</span><a href="https://x.com/M00N_369" target="_blank" rel="noopener" aria-label="Moon on X" style="display: inline-flex; align-items: center; gap: 8px; color: #8A8B8F; text-decoration: none"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@M00N_369</a><span>Open source under the MIT license</span></div>
+</nav>
+</footer>
+
+</div>
+</template>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+<script src="js/footglow.js" defer></script>
+</body>
+</html>
