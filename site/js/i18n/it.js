@@ -2127,6 +2127,18 @@
     "Is it really free?": "È davvero gratis?",
     "Signing and checking are free worldwide, with no account. Keys with higher limits are available too.": "Firmare e verificare è gratis in tutto il mondo, senza account. Ci sono anche chiavi con limiti più alti.",
     "PROOF IN YOUR POCKET": "LA PROVA IN TASCA",
-    "Sign photos the moment you take them, keep every receipt on your phone, and check anything in one tap. Free, no account, works offline.": "Firma le foto nel momento in cui le scatti, tieni ogni ricevuta sul telefono e verifica tutto con un tocco. Gratis, senza account, funziona offline."
+    "Sign photos the moment you take them, keep every receipt on your phone, and check anything in one tap. Free, no account, works offline.": "Firma le foto nel momento in cui le scatti, tieni ogni ricevuta sul telefono e verifica tutto con un tocco. Gratis, senza account, funziona offline.",
+    "MOON'S PUBLIC PROOFCHAIN": "LA PROOFCHAIN PUBBLICA DI MOON",
+    "THE PROOFCHAIN": "LA PROOFCHAIN",
+    "Every tide locks in the one before": "Ogni marea blocca la precedente",
+    "Every lune's receipts are sealed into one tide, and every tide carries the fingerprint of the tide before it. Change a single old receipt and every tide after it stops matching, so the newest tide vouches for the whole history.": "Le ricevute di ogni lune vengono sigillate in una marea, e ogni marea porta l'impronta della marea precedente. Cambia una sola vecchia ricevuta e tutte le maree successive smettono di combaciare, quindi la marea più recente garantisce l'intera storia.",
+    "LATEST TIDE": "ULTIMA MAREA",
+    "PREV": "PREC.",
+    "HASH": "HASH",
+    "FIRST": "PRIMA",
+    "PROOFCHAIN": "PROOFCHAIN",
+    "What is a proofchain?": "Che cos'è una proofchain?",
+    "A public chain of proofs. The Tideline is Moon's proofchain: every lune's receipts are sealed into a tide, and every tide locks in the one before it. Change one old receipt and every tide after it breaks, so the history can't be quietly rewritten. No coins, no mining, no fees, and anyone can check it in their own browser.": "Una catena pubblica di prove. La Tideline è la proofchain di Moon: le ricevute di ogni lune vengono sigillate in una marea, e ogni marea blocca la precedente. Cambia una vecchia ricevuta e tutte le maree successive si rompono, quindi la storia non può essere riscritta di nascosto. Niente monete, niente mining, niente commissioni, e chiunque può verificarla nel proprio browser.",
+    "The Tideline is Moon's public proofchain: a permanent list of everything signed on Moon. Each item is listed the moment it's signed. When the lune ends, the list is sealed and chained to every lune before it. After that, no one can add, remove or backdate an item, Moon included.": "La Tideline è la proofchain pubblica di Moon: un elenco pubblico e permanente di tutto ciò che viene firmato su Moon. Ogni elemento è registrato nel momento in cui viene firmato. Quando la lune finisce, l'elenco viene sigillato e concatenato a tutte le lune precedenti. Da allora nessuno può aggiungere, togliere o retrodatare un elemento, nemmeno Moon."
   }
 };

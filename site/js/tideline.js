@@ -178,13 +178,26 @@
     }).join('');
   }
 
+
+  // ---------- the proofchain: the newest tides, each holding the hash of the one before ----------
+  function chain() {
+    var box = $('[data-tl-chain]'); if (!box || !S.tides.length) return;
+    var ts = S.tides.slice(0, 4).reverse();
+    box.innerHTML = ts.map(function (t, i) {
+      var newest = i === ts.length - 1, linked = i > 0 && t.prev === ts[i - 1].hash;
+      return '<div class="tl-link' + (newest ? ' new' : '') + '"><div class="tl-link-h"><span>' + esc(T(newest ? 'LATEST TIDE' : 'TIDE')) + '</span><b translate="no">' + esc(t.lune) + '</b></div>' +
+        '<dl><dt>' + esc(T('ITEMS')) + '</dt><dd>' + esc(String(t.size)) + '</dd>' +
+        '<dt>' + esc(T('PREV')) + '</dt><dd class="m' + (linked ? ' hit' : '') + '" title="' + esc(t.prev || '') + '">' + esc(t.prev ? short(t.prev) : T('FIRST')) + '</dd>' +
+        '<dt>' + esc(T('HASH')) + '</dt><dd class="m hit" title="' + esc(t.hash || '') + '">' + esc(t.hash ? short(t.hash) : '–') + '</dd></dl></div>';
+    }).join('');
+  }
   // ---------- loading the record ----------
   function load() {
     return getJSON('/v1/tideline').then(function (b) {
       var before = S.open, beforeTides = S.tides.length;
       S.tides = b.tides || []; S.endMs = Date.parse(b.seals_after_utc) || luneAt(Date.now()).end;
       var openEl = $('[data-tl-open]'); if (openEl) openEl.textContent = b.open_lune;
-      S.open = b.open_lune; table();
+      S.open = b.open_lune; table(); chain();
       // A lune just sealed while the page was open: play it, with the real tide.
       if (before && b.open_lune !== before && S.tides[0] && S.tides.length > beforeTides) seal(S.tides[0], false);
       else if (!before) drawLines(S.tides);

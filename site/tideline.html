@@ -11,7 +11,7 @@
 <script>document.documentElement.classList.add('mm-js')</script>
 <title>Tideline · Moon</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Tideline: Moon's public ledger. A permanent, public list of everything signed on Moon. Each item is listed the moment it's signed, and every lune is sealed and chained to every lune before it.">
+<meta name="description" content="The Tideline: Moon's public ledger. The Tideline is Moon's public proofchain: a permanent list of everything signed on Moon. Each item is listed the moment it's signed, and every lune is sealed and chained to every lune before it.">
 <link rel="canonical" href="https://moon369.org/tideline">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Moon">
@@ -67,6 +67,19 @@ header.hd-stuck{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(1
 .tl-btn.solid{background:#E9E4D8;color:#0B0B0D}.tl-btn.solid:hover{background:#FFFFFF;color:#0B0B0D}
 .tl-btn:focus-visible{outline:2px solid #E9E4D8;outline-offset:3px}
 .tl-sec{border-top:1px solid #1C1D20}
+.tl-chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px;margin-top:10px}
+.tl-link{position:relative;border:1px solid #2A2C31;padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px;background:#0E0F11}
+.tl-link+.tl-link::before{content:"";position:absolute;left:-41px;top:50%;width:40px;height:1px;background:#8A8B8F}
+.tl-link+.tl-link::after{content:"";position:absolute;left:-7px;top:calc(50% - 4px);border:4px solid transparent;border-left:6px solid #8A8B8F;border-right:0}
+.tl-link.new{border-color:#E9E4D8}
+.tl-link-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.24em;color:#8A8B8F}
+.tl-link-h b{font-weight:400;font-size:13px;letter-spacing:.06em;color:#E9E4D8}
+.tl-link dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-family:'JetBrains Mono',monospace;font-size:12px}
+.tl-link dt{color:#8A8B8F;letter-spacing:.18em;font-size:11px}
+.tl-link dd{margin:0;text-align:right;color:#B9B6AE;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-link dd.hit{color:#E9E4D8}
+@media (max-width:900px){.tl-chain{grid-template-columns:1fr;gap:32px}.tl-link+.tl-link::before{left:50%;top:-33px;width:1px;height:32px}.tl-link+.tl-link::after{left:calc(50% - 4px);top:-7px;border:4px solid transparent;border-top:6px solid #8A8B8F;border-bottom:0}}
+
 .tl-sec-in{padding:80px 32px;display:flex;flex-direction:column;gap:22px}
 /* the shore */
 .tl-shore-h{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.2em}
@@ -242,7 +255,7 @@ footer > div > div:first-child svg{width:64px!important}
 <section id="top" class="tl-hero" style="border-bottom: 1px solid #1C1D20; overflow: hidden">
 <canvas class="tl-sea" data-stars="1" data-sea-px="200" data-sea-flow="right" data-sea-line="#8A8B8F" data-sea-line-w="3" data-sea-line-a="0.5" aria-hidden="true"></canvas>
 <div class="tl-wrap tl-hero-in">
-<div class="tl-k">MOON'S PUBLIC RECORD</div>
+<div class="tl-k">MOON'S PUBLIC PROOFCHAIN</div>
 <h1 class="tl-h1">TIDELINE</h1>
 <p class="tl-p">A permanent, public list of everything signed on Moon. Each item is listed the moment it's signed. When the lune ends, the list is sealed and chained to every lune before it. After that, no one can add, remove or backdate an item, Moon included.</p>
 <div class="tl-nums">
@@ -267,6 +280,15 @@ footer > div > div:first-child svg{width:64px!important}
 <p class="tl-cap">All lune, the tide carries in whatever is signed. When the lune ends, it goes out and leaves its line, laid against every line before it. No tide after it, and no one at Moon, can move it.</p>
 <ul class="tl-feed" data-tl-feed aria-live="polite"></ul>
 <div class="tl-shore-f"><span class="tl-k" style="letter-spacing:.2em" data-tl-feednote></span><button type="button" class="tl-ghost" data-tl-preview>Preview the seal</button></div>
+</div>
+</section>
+
+<section class="tl-sec" id="chain">
+<div class="tl-wrap tl-sec-in">
+<div class="tl-k">THE PROOFCHAIN</div>
+<h2 class="tl-h2">Every tide locks in the&nbsp;one&nbsp;before</h2>
+<p class="tl-cap">Every lune's receipts are sealed into one tide, and every tide carries the fingerprint of the tide before it. Change a single old receipt and every tide after it stops matching, so the newest tide vouches for the whole&nbsp;history.</p>
+<div class="tl-chain" data-tl-chain><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div></div>
 </div>
 </section>
 
