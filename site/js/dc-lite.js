@@ -41,6 +41,7 @@
   }
 
   const EVENT = { onclick: 'onClick', onchange: 'onChange', oninput: 'onInput', onsubmit: 'onSubmit', onkeydown: 'onKeyDown' };
+  const BOOL = { hidden: 1, multiple: 1, required: 1, disabled: 1, checked: 1, selected: 1, readonly: 1, autofocus: 1, novalidate: 1, open: 1, muted: 1, autoplay: 1, loop: 1, controls: 1, playsinline: 1, inert: 1, reversed: 1, allowfullscreen: 1 };
 
   function build(node, scope, key) {
     if (node.nodeType === 3) {
@@ -66,7 +67,8 @@
     for (const a of Array.from(node.attributes)) {
       if (a.name.startsWith('hint-')) continue;
       const name = EVENT[a.name.toLowerCase()] || a.name;
-      props[name] = a.value.indexOf('{{') === -1 ? a.value : interp(a.value, scope);
+      // A bare boolean attribute (hidden, required, checked...) means true; passed as "" Preact would switch it off.
+      props[name] = a.value === '' && BOOL[name] ? true : a.value.indexOf('{{') === -1 ? a.value : interp(a.value, scope);
     }
     // Controlled inputs: Preact needs an onInput/onChange to accept typing; keep value as given.
     return h(tag, props, ...kids(node, scope));
