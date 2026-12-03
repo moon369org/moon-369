@@ -89,7 +89,7 @@ Same Moon time and offline receipt verification (Ed25519, ML-DSA-65, drand beaco
 
 All the widgets with live previews and copy-paste code, the Powered by Moon patterns, and example integrations: https://moon369.org/widgets
 
-Verified by Moon badges (https://moon369.org/verified): `<moon-verified link="SIGNED LINK"></moon-verified>` with `<script src="https://moon369.org/embed/moon.js" defer></script>` checks a receipt live and links to it; optional `sha256`, `src` (receipt JSON URL) and `theme="light"`. For READMEs, the image `https://api.moon369.org/v1/badge.svg?link=<url-encoded signed link>` shows VERIFIED or NOT VERIFIED, drawn fresh on each view. The GitHub Action `moon369org/moon-369/actions/sign@main` with `release-notes: true` adds a badge per file to release notes.
+Verified by Moon badges (https://moon369.org/verified): `<moon-verified link="SIGNED LINK"></moon-verified>` with `<script src="https://moon369.org/embed/moon.js" defer></script>` checks a receipt live and links to it; optional `sha256`, `src` (receipt JSON URL), `theme="light"` and `size` (`full`, `compact`, `tight`; by default it fits its container). Many badges on one page are checked together with `POST /v1/verify/batch` (up to 100 receipts). For READMEs, the image `https://api.moon369.org/v1/badge.svg?link=<url-encoded signed link>` shows VERIFIED or NOT VERIFIED, drawn fresh on each view. The GitHub Action `moon369org/moon-369/actions/sign@main` with `release-notes: true` adds a badge per file to release notes.
 
 ## Offline: the moon369 npm package
 

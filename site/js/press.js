@@ -1,5 +1,5 @@
 /* The press page: Moon's own brand registry.
-   Reads the signed manifest, lists every brand file with its fingerprint and a live <moon-badge>,
+   Reads the signed manifest, lists every brand file with its fingerprint and a live <moon-verified> badge,
    and fills the "signed at" numbers from the manifest's own registration on Moon. */
 (function () {
   var API = 'https://api.moon369.org', BASE = 'assets/brand/';
@@ -19,8 +19,10 @@
     return '<div class="pr-row" id="file-' + esc(f.file.replace(/[^a-z0-9]+/gi, '-')) + '">' + thumb(f) +
       '<div class="pr-nm"><b>' + esc(f.file) + '</b><span>' + esc(f.what) + ' · ' + (f.bytes < 1024 ? f.bytes + ' B' : Math.round(f.bytes / 1024) + ' KB') + (f.phash ? ' · look-alike hash ' + esc(f.phash) : '') + '</span></div>' +
       '<button type="button" class="pr-sha" data-sha="' + f.sha256 + '" title="Copy the SHA-256" aria-label="Copy the SHA-256 of ' + esc(f.file) + '">' + f.sha256 + '</button>' +
-      '<moon-badge sha256="' + f.sha256 + '" show-missing></moon-badge>' +
-      '<div class="pr-acts">' + (MM && MM.by_sha[f.sha256] ? '<a class="pr-dl" href="' + esc(MM.by_sha[f.sha256].url) + '" target="_blank" rel="noopener" title="Signed at ' + esc(MM.by_sha[f.sha256].moonmark) + '">MOONMARK ↗</a>' : '') +
+      // Every signed file gets a live Verified by Moon badge that opens its receipt. A file without one says so.
+      (MM && MM.by_sha[f.sha256] ? '<div class="pr-vb"><moon-verified link="' + esc(MM.by_sha[f.sha256].url) + '" sha256="' + f.sha256 + '"></moon-verified></div>'
+        : '<div class="pr-vb"><moon-badge sha256="' + f.sha256 + '" show-missing></moon-badge></div>') +
+      '<div class="pr-acts">' +
       '<a class="pr-dl" href="' + BASE + esc(f.file) + '" download>GET ↓</a></div></div>';
   }
 
@@ -37,7 +39,7 @@
 
   var MM = null;   // signed Moonmarks: { by_sha: { sha: { moonmark, url } }, paths: { 'assets/…': sha } }
 
-  // Next to every asset download on the page, a link to that exact file's signed Moonmark.
+  // Next to every asset download on the page, a live Verified by Moon badge for that exact file.
   function markLinks() {
     if (!MM) return;
     Array.prototype.forEach.call(document.querySelectorAll('a[download][href^="assets/"]'), function (a) {
@@ -45,11 +47,9 @@
       var sha = MM.paths[a.getAttribute('href')], m = sha && MM.by_sha[sha];
       if (!m || !/border-bottom/.test(a.getAttribute('style') || '')) return;
       a.__mm = true;
-      var l = document.createElement('a');
-      l.href = m.url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'MOONMARK ↗';
-      l.setAttribute('style', a.getAttribute('style').replace(/#E9E4D8/g, '#8A8B8F'));
-      l.title = 'Signed by Moon at ' + m.moonmark;
-      l.setAttribute('aria-label', 'Signed Moonmark for ' + a.getAttribute('href').split('/').pop() + ', opens in a new tab');
+      var l = document.createElement('moon-verified');
+      l.setAttribute('link', m.url); l.setAttribute('sha256', sha); l.setAttribute('size', 'compact');
+      l.setAttribute('style', 'margin-left:4px');
       a.parentNode.insertBefore(l, a.nextSibling);
     });
   }

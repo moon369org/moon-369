@@ -6,7 +6,8 @@
  *   <moon-clock size="56"></moon-clock>    the live moon beside ticking Moon time, linked to moon369.org
  *   <moon-live size="160"></moon-live>     Moon's live moon: today's phase and tilt, glowing and animated (at="<unix ms>" for another moment)
  *   <moon-verified link="https://moon369.org/m/…?s=…"></moon-verified>  "Verified by Moon": checks a receipt live and links to it
- *       (or src="receipt.json", or the receipt JSON inside the tag; sha256="…" also checks it is the receipt for that file; theme="light")
+ *       (or src="receipt.json", or the receipt JSON inside the tag; sha256="…" also checks it is the receipt for that file; theme="light";
+ *       size="full|compact|tight", or leave it out and the badge fits its container)
  * Files never leave the browser. Only the fingerprint (and, for images, a 64-bit look-alike hash) is sent.
  * <script src="https://moon369.org/embed/moon.js" defer></script>
  */
@@ -76,6 +77,19 @@
   function getJson(path, body) {
     return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(r.status === 429 ? 'Too many checks right now. Try again in a minute.' : ((j && j.error && j.error.message) || ('Error ' + r.status))); return j; }); });
+  }
+  // Many badges on one page share one check: receipts queued in the same moment go to /v1/verify/batch together.
+  var vq = [], vt = 0;
+  function verifyReceipt(r) {
+    return new Promise(function (res, rej) { vq.push({ r: r, res: res, rej: rej }); if (!vt) vt = setTimeout(flushVerify, 30); });
+  }
+  function flushVerify() {
+    var q = vq.splice(0, 100); vt = vq.length ? setTimeout(flushVerify, 0) : 0;
+    var one = function (x) { return getJson('/v1/verify', { receipt: x.r }).then(x.res, x.rej); };
+    if (q.length === 1) return one(q[0]);
+    getJson('/v1/verify/batch', { items: q.map(function (x) { return { receipt: x.r }; }) })
+      .then(function (j) { if (!j || !j.results || j.results.length !== q.length) throw 0; q.forEach(function (x, i) { x.res(j.results[i]); }); })
+      .catch(function () { q.forEach(one); });
   }
   function lookup(sha) { return getJson('/v1/lookup/' + sha); }
   function similar(ph) { return getJson('/v1/lookup/similar', { phash: ph }); }
@@ -307,9 +321,26 @@
       (r.pq ? '&q=' + r.pq.key_id + (r.pq.alg === 'ML-DSA-87' ? '&qa=87' : '') : '') + '&g=' + r.signature;
   }
   class MoonVerified extends HTMLElement {
-    static get observedAttributes() { return ['link', 'src', 'sha256', 'theme']; }
-    connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }); this.load(); }
-    attributeChangedCallback() { if (this.shadowRoot) this.load(); }
+    static get observedAttributes() { return ['link', 'src', 'sha256', 'theme', 'size']; }
+    connectedCallback() {
+      if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+      var self = this;
+      // Fit the space it's given: full (with the Moonmark), compact, or tight. The height never changes.
+      if (!this._ro && window.ResizeObserver && this.parentElement) { this._ro = new ResizeObserver(function () { self.fit(); }); this._ro.observe(this.parentElement); }
+      this.load();
+    }
+    disconnectedCallback() { if (this._ro) { this._ro.disconnect(); this._ro = null; } }
+    attributeChangedCallback(n) { if (!this.shadowRoot) return; if (n === 'size') this.fit(); else this.load(); }
+    fit() {
+      var b = this.shadowRoot && this.shadowRoot.querySelector('[part=badge]'), forced = this.getAttribute('size');
+      if (forced === 'full' || forced === 'compact' || forced === 'tight') { this.setAttribute('data-fit', forced); return; }
+      var p = this.parentElement; if (!b || !p) return;
+      var cs = getComputedStyle(p), avail = p.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      if (!(avail > 0)) return;
+      var sizes = ['full', 'compact', 'tight'], pick = 'tight';
+      for (var i = 0; i < sizes.length; i++) { this.setAttribute('data-fit', sizes[i]); if (b.offsetWidth <= avail + 0.5) { pick = sizes[i]; break; } }
+      this.setAttribute('data-fit', pick);
+    }
     draw(state, r, why) {
       var light = this.getAttribute('theme') === 'light', bg = light ? '#F4F1EA' : C.bg, fg = light ? C.bg : C.fg, ln = light ? '#D8D3C7' : C.line, dim = light ? '#6E6F74' : C.dim;
       var mark = r && r.moonmark ? String(r.moonmark).slice(0, 19) : '', ok = state === 'ok', checking = state === 'checking';
@@ -320,9 +351,10 @@
       var href = ok && r ? (this.getAttribute('link') || linkFromReceipt(r)) : '';
       this.shadowRoot.innerHTML = '<style>:host{display:inline-block;vertical-align:middle;max-width:100%}a,span.b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:9px;padding:7px 13px 7px 9px;border-radius:999px;background:' + bg + ';color:' + fg + ';border:1px solid ' + ln + ';font:700 10px/1 ' + HEAD + ';letter-spacing:.16em;white-space:nowrap}a{cursor:pointer}a:focus-visible{outline:2px solid ' + fg + ';outline-offset:2px}' +
         '.mm{font:400 11.5px/1 ' + MONO + ';letter-spacing:.02em;color:' + dim + '}.ck{width:13px;height:13px;border-radius:50%;background:' + C.ok + ';position:relative;flex:none}.ck::after{content:"";position:absolute;left:4.2px;top:1.8px;width:3px;height:6.5px;border:solid ' + C.bg + ';border-width:0 1.7px 1.7px 0;transform:rotate(45deg)}' +
-        '@media (max-width:420px){.mm{display:none}}.x{color:' + C.warn + ';font:700 11px/1 ' + MONO + '}.sp{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ln + ';border-top-color:' + fg + ';animation:s .8s linear infinite;flex:none}@keyframes s{to{transform:rotate(360deg)}}</style>' +
+        ':host([data-fit=compact]) .mm,:host([data-fit=tight]) .mm,:host([data-fit=tight]) .lf{display:none}.ls{display:none}:host([data-fit=tight]) .ls{display:inline}.x{color:' + C.warn + ';font:700 11px/1 ' + MONO + '}.sp{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ln + ';border-top-color:' + fg + ';animation:s .8s linear infinite;flex:none}@keyframes s{to{transform:rotate(360deg)}}</style>' +
         (href ? '<a part="badge" href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc(title) + '">' : '<span part="badge" class="b" role="status" title="' + esc(title) + '">') +
-        ringMark(fg) + icon + '<span>' + label + '</span>' + (ok && mark ? '<span class="mm">' + esc(mark) + '</span>' : '') + (href ? '</a>' : '</span>');
+        ringMark(fg) + icon + (ok ? '<span class="lf">VERIFIED BY MOON</span><span class="ls">VERIFIED</span>' : '<span>' + label + '</span>') + (ok && mark ? '<span class="mm">' + esc(mark) + '</span>' : '') + (href ? '</a>' : '</span>');
+      this.fit();
     }
     load() {
       var self = this, gen = (this._gen = (this._gen || 0) + 1);
@@ -335,7 +367,7 @@
         if (gen !== self._gen) return;
         if (!r || typeof r !== 'object' || !r.sha256) return self.draw('bad', null, 'no receipt');
         if (want && want !== String(r.sha256).toLowerCase()) return self.draw('bad', r, 'it is for a different file');
-        return getJson('/v1/verify', { receipt: r }).then(function (v) {
+        return verifyReceipt(r).then(function (v) {
           if (gen !== self._gen) return;
           self.draw(v && v.valid ? 'ok' : 'bad', r, v && v.reason);
           self.dispatchEvent(new CustomEvent('moon-verified', { detail: { valid: !!(v && v.valid), post_quantum: !!(v && v.post_quantum), receipt: r } }));
