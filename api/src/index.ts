@@ -918,7 +918,7 @@ export async function handle(req: Request, env: Env = {}): Promise<Response> {
   const body = await res.text();
   let env1: SignedResponse;
   try { env1 = await signResponse(env.SIGNER, { method: req.method, path: url.pathname + url.search, body: reqBody }, res.status, body, nowUnixNs(), env.ENDORSEMENTS ?? []); }
-  catch { return json({ error: { code: 'signing_failed', message: 'Moon could not sign this answer. Try again.' } }, 503, { 'Cache-Control': 'no-store' }); }
+  catch (e) { console.error('signing failed:', (e as Error)?.message); return json({ error: { code: 'signing_failed', message: 'Moon could not sign this answer. Try again.', ...(globalThis.process?.env?.VERCEL_ENV === 'preview' ? { detail: String((e as Error)?.message ?? e) } : {}) } }, 503, { 'Cache-Control': 'no-store' }); }
   const h = new Headers(res.headers);
   h.set('Content-Type', SIGNED_TYPE + '; charset=utf-8'); h.set('Cache-Control', 'no-store'); h.delete('Content-Length'); h.append('Vary', 'Accept');
   return new Response(JSON.stringify(env1), { status: res.status, headers: h });
