@@ -177,9 +177,9 @@ footer > div > div:first-child svg{width:64px!important}
 </div>
 <div style="flex: 0 1 380px; border: 1px solid rgb(36, 38, 42); padding: 24px; display: flex; flex-direction: column; gap: 10px;">
 <div style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 11px; letter-spacing: 0.24em; color: rgb(138, 139, 143);">LIVE · MOONMARK · GET /v1/now</div>
-<div style="display: flex; align-items: center; gap: 0.3em; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums;"><canvas class="hm-moonglow" role="img" aria-label="Last quarter" style="width: calc(1.558em); height: calc(1.558em); margin: calc(-0.369em); display: block; flex: 0 0 auto; pointer-events: none; rotate: -22.3deg;"></canvas><div><span style="visibility: hidden;">15:25:38</span></div></div>
-<div class="ap-hide-m" style="font-family: Syncopate, sans-serif; font-size: 12px; letter-spacing: 0.24em;">CYCLE 1928 · MOON 05 · LUNE 22</div>
-<div class="ap-date" style="display: none;"><div class="ap-date-c"><div class="ap-date-l">CYCLE</div><div class="ap-date-v">1928</div></div><div class="ap-date-c"><div class="ap-date-l">MOON</div><div class="ap-date-v">05</div></div><div class="ap-date-c"><div class="ap-date-l">LUNE</div><div class="ap-date-v">22</div></div></div>
+<div style="display: flex; align-items: center; gap: 0.3em; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums;"><canvas class="hm-moonglow" role="img" aria-label="Waning crescent" style="width: calc(1.558em); height: calc(1.558em); margin: calc(-0.369em); display: block; flex: 0 0 auto; pointer-events: none; rotate: -17.3deg;"></canvas><div><span style="visibility: hidden;">13:14:05</span></div></div>
+<div class="ap-hide-m" style="font-family: Syncopate, sans-serif; font-size: 12px; letter-spacing: 0.24em;">CYCLE 1928 · MOON 05 · LUNE 24</div>
+<div class="ap-date" style="display: none;"><div class="ap-date-c"><div class="ap-date-l">CYCLE</div><div class="ap-date-v">1928</div></div><div class="ap-date-c"><div class="ap-date-l">MOON</div><div class="ap-date-v">05</div></div><div class="ap-date-c"><div class="ap-date-l">LUNE</div><div class="ap-date-v">24</div></div></div>
 </div>
 </div>
 </section>
@@ -238,9 +238,9 @@ await verify(receipt, { content: file });  // { valid: true, ... }</pre>
 <h2 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(22px, 2.6vw, 32px); letter-spacing: 0.08em;">GET A FREE KEY</h2>
 <p style="margin: 0px; max-width: 760px; font-size: 16px; line-height: 1.7; color: rgb(162, 163, 167);">Reading is open with no key. A free key gives you your own limits, 60 requests a minute, 5,000 a day and 200 signatures a day, plenty for personal projects. It unlocks batch signing and puts your name on what you register. Your name shows as <i>unverified</i> until we check it: email <a href="mailto:moon369org@proton.me" style="color: rgb(242, 242, 240);">moon369org@proton.me</a> for a business key: a verified name and higher&nbsp;limits.</p>
 </div>
-<form class="ak-form" data-ak-form="" novalidate="">
-<label class="ak-f"><span class="ak-k">NAME, APP OR COMPANY</span><input class="ak-in" name="name" type="text" maxlength="80" autocomplete="organization"></label>
-<label class="ak-f"><span class="ak-k">EMAIL</span><input class="ak-in" name="email" type="email" maxlength="200" autocomplete="email"></label>
+<form class="ak-form" data-ak-form="" novalidate="true">
+<label class="ak-f"><span class="ak-k">NAME, APP OR COMPANY</span><input class="ak-in" name="name" type="text" maxlength="80" autocomplete="organization" required=""></label>
+<label class="ak-f"><span class="ak-k">EMAIL</span><input class="ak-in" name="email" type="email" maxlength="200" autocomplete="email" required=""></label>
 <label class="ak-f ak-wide"><span class="ak-k">WHAT ARE YOU BUILDING? <span style="color: rgb(85, 86, 91);">· OPTIONAL</span></span><input class="ak-in" name="use" type="text" maxlength="300"></label>
 <button class="ak-go" type="submit">GET MY KEY</button>
 <div class="ak-msg" data-ak-msg="" role="alert"></div>
@@ -529,14 +529,14 @@ MMMMM HMAC-SHA256(pin_secret,
 <pre style="margin: 0px; padding: 24px 20px; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 14px; line-height: 1.75; color: rgb(233, 228, 216); overflow-x: auto; white-space: pre;"><span style="visibility: hidden;">{
   "cycle": 1928,
   "moon": 5,
-  "day": 22,
-  "day_of_cycle": 136,
+  "day": 24,
+  "day_of_cycle": 138,
   "moon_length_days": 28,
-  "time": "15:25:38",
-  "moonmark": "1928.05.22 15:25:38.858220000",
-  "phase": { "fraction": 0.806248, "name": "Last quarter" },
-  "unix_ms": 1796248395998,
-  "utc": "2026-12-02T21:53:15.998000000Z",
+  "time": "13:14:05",
+  "moonmark": "1928.05.24 13:14:05.574291000",
+  "phase": { "fraction": 0.871012, "name": "Waning crescent" },
+  "unix_ms": 1796419960501,
+  "utc": "2026-12-04T21:32:40.501000000Z",
   "time_zone": null,
   "dst": false
 }</span></pre>
@@ -748,7 +748,7 @@ https://api.moon369.org/v1/moon.png?size=512&amp;bg=dark&amp;moonmark=1928.05.12
 </div>
 <div id="signing" style="scroll-margin-top: 96px; display: flex; flex-direction: column; gap: 12px; padding: 40px 0px 8px; border-top: 1px solid rgb(28, 29, 32);">
 <div style="font-family: Syncopate, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.24em;">SIGNED MOONMARKS · PROOF OF WHEN</div>
-<p style="margin: 0px; max-width: 720px; font-size: 15px; line-height: 1.7; color: rgb(162, 163, 167);">A signed Moonmark is a receipt: Moon saw this fingerprint at this exact moment. Hash your content where it lives and send only the SHA-256 fingerprint, never the content. Moon signs it with Ed25519, and anyone can check the receipt offline with the public key, without asking Moon. Signed bytes, in order, one per line: <code>receipt</code>, <code>sha256:</code> plus the hex, <code>moonmark</code>, <code>unix_ns</code>, <code>key_id</code>, and <code>drand-quicknet:</code> plus the beacon round and signature. The beacon is the latest round of <a href="https://drand.love" style="color: rgb(242, 242, 240);">drand</a> quicknet, public randomness from the League of Entropy. Its value can't be known in advance, so it proves the receipt wasn't signed earlier, and anyone can check it offline with drand's public key. <code>/v1/verify</code> returns that bound as <code>not_before</code>. Receipts are hybrid (<code>moonmark-receipt/3</code>): a second signature with ML-DSA-65, NIST's post-quantum standard (FIPS 204), signs the same bytes plus the line <code>ml-dsa-65:</code> and its key id. A full receipt is valid only if both signatures check out. Moon is designed to upgrade its cryptography: every receipt names its version, and every version ever issued stays&nbsp;verifiable.</p>
+<p style="margin: 0px; max-width: 720px; font-size: 15px; line-height: 1.7; color: rgb(162, 163, 167);">A signed Moonmark is a receipt: Moon saw this fingerprint at this exact moment. Hash your content where it lives and send only the SHA-256 fingerprint, never the content. Moon signs it with Ed25519, and anyone can check the receipt offline with the public key, without asking Moon. Signed bytes, in order, one per line: <code>receipt</code>, <code>sha256:</code> plus the hex, <code>moonmark</code>, <code>unix_ns</code>, <code>key_id</code>, and <code>drand-quicknet:</code> plus the beacon round and signature. The beacon is the latest round of <a href="https://drand.love" style="color: rgb(242, 242, 240);">drand</a> quicknet, public randomness from the League of Entropy. Its value can't be known in advance, so it proves the receipt wasn't signed earlier, and anyone can check it offline with drand's public key. <code>/v1/verify</code> returns that bound as <code>not_before</code>. Receipts are hybrid (<code>moonmark-receipt/4</code>): a second signature with ML-DSA-87, NIST's post-quantum standard (FIPS 204) at the strength NSA's CNSA 2.0 requires, signs the same bytes plus the line <code>ml-dsa-87:</code> and its key id. A full receipt is valid only if both signatures check out. Moon is designed to upgrade its cryptography: every receipt names its version, and every version ever issued stays&nbsp;verifiable.</p>
 </div>
 <div id="signed-responses" style="scroll-margin-top: 96px; display: flex; flex-direction: column; gap: 12px; padding: 40px 0px 8px; border-top: 1px solid rgb(28, 29, 32);">
 <div style="font-family: Syncopate, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.24em;">SIGNED RESPONSES · TRUST&nbsp;WITHOUT&nbsp;HTTPS</div>
@@ -810,8 +810,8 @@ curl -X POST https://api.moon369.org/v1/sign \
     "key_id": "8efd3211b23533ed",
     "beacon": { "network": "drand-quicknet", "round": 33754234,
       "signature": "a3f1…96 hex…" },
-    "pq": { "alg": "ML-DSA-65", "key_id": "…",
-      "signature": "…4,412 characters…" },
+    "pq": { "alg": "ML-DSA-87", "key_id": "…",
+      "signature": "…6,170 characters…" },
     "signature": "8B3xZAy0NvQXzfcnFDWhsvWbRc66QCEP_TAkZ-YWZ9RpzOQoi_8oHKJD2Fyq8nzUbNL7-5PlGJ94bBxJ3oSVAQ"
   },
   "moonmark_url": "https://moon369.org/m/1928.05.05-00.40.56.209029029",
@@ -1050,7 +1050,7 @@ openssl ts -verify -in resp.tsr -data photo.jpg -CAfile moon.pem
 <span style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 18px;">/v1/evidence</span>
 <span style="font-family: Syncopate, sans-serif; font-size: 10px; letter-spacing: 0.2em; padding: 6px 10px; border: 1px solid rgb(36, 38, 42); color: rgb(138, 139, 143);">SIGNED</span>
 </div>
-<p style="margin: 0px; max-width: 720px; font-size: 15px; line-height: 1.7; color: rgb(162, 163, 167);">An evidence statement for a receipt, ready for a legal or compliance file. Moon re-checks the receipt now (both signatures, the drand beacon, the file match if you add <code>sha256</code>, and where it sits in the <a href="/tideline" style="color: rgb(242, 242, 240);">Tideline</a>) and signs what it found with Ed25519 and ML-DSA-65. The response also returns the receipt and its Merkle proof. Signed bytes: <code>moon-evidence/1</code>, a newline, then the statement as JSON with keys sorted. <a href="/evidence" style="color: rgb(242, 242, 240);">moon369.org/evidence</a> turns it into a readable report and a&nbsp;bundle.</p>
+<p style="margin: 0px; max-width: 720px; font-size: 15px; line-height: 1.7; color: rgb(162, 163, 167);">An evidence statement for a receipt, ready for a legal or compliance file. Moon re-checks the receipt now (both signatures, the drand beacon, the file match if you add <code>sha256</code>, and where it sits in the <a href="/tideline" style="color: rgb(242, 242, 240);">Tideline</a>) and signs what it found with Ed25519 and ML-DSA-87. The response also returns the receipt and its Merkle proof. Signed bytes: <code>moon-evidence/1</code>, a newline, then the statement as JSON with keys sorted. <a href="/evidence" style="color: rgb(242, 242, 240);">moon369.org/evidence</a> turns it into a readable report and a&nbsp;bundle.</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
 <div style="border: 1px solid rgb(36, 38, 42); background: rgb(8, 8, 10); min-width: 0px;">
 <div style="display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgb(36, 38, 42); font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 12px; color: rgb(138, 139, 143);"><span>REQUEST</span><span></span></div>
@@ -1064,7 +1064,7 @@ openssl ts -verify -in resp.tsr -data photo.jpg -CAfile moon.pem
   "statement": {
     "evidence": "moon-evidence/1",
     "checks": { "valid": true, "post_quantum": true,
-      "signatures": ["Ed25519", "ML-DSA-65"],
+      "signatures": ["Ed25519", "ML-DSA-87"],
       "content_match": true, "not_before": {...} },
     "tideline": { "status": "sealed", "lune": "1928.05.05", ... },
     "issued": {...}, "receipt": {...}
@@ -1957,7 +1957,7 @@ https://api.moon369.org/v1/moon.png?size=512&amp;bg=dark&amp;moonmark=1928.05.12
 </div>
 <div id="signing" style="scroll-margin-top: 96px; display: flex; flex-direction: column; gap: 12px; padding: 40px 0 8px; border-top: 1px solid #1C1D20">
 <div style="font-family: 'Syncopate', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.24em">SIGNED MOONMARKS · PROOF OF WHEN</div>
-<p style="margin: 0; max-width: 720px; font-size: 15px; line-height: 1.7; color: #A2A3A7">A signed Moonmark is a receipt: Moon saw this fingerprint at this exact moment. Hash your content where it lives and send only the SHA-256 fingerprint, never the content. Moon signs it with Ed25519, and anyone can check the receipt offline with the public key, without asking Moon. Signed bytes, in order, one per line: <code>receipt</code>, <code>sha256:</code> plus the hex, <code>moonmark</code>, <code>unix_ns</code>, <code>key_id</code>, and <code>drand-quicknet:</code> plus the beacon round and signature. The beacon is the latest round of <a href="https://drand.love" style="color: #F2F2F0">drand</a> quicknet, public randomness from the League of Entropy. Its value can&#39;t be known in advance, so it proves the receipt wasn&#39;t signed earlier, and anyone can check it offline with drand&#39;s public key. <code>/v1/verify</code> returns that bound as <code>not_before</code>. Receipts are hybrid (<code>moonmark-receipt/3</code>): a second signature with ML-DSA-65, NIST&#39;s post-quantum standard (FIPS 204), signs the same bytes plus the line <code>ml-dsa-65:</code> and its key id. A full receipt is valid only if both signatures check out. Moon is designed to upgrade its cryptography: every receipt names its version, and every version ever issued stays&nbsp;verifiable.</p>
+<p style="margin: 0; max-width: 720px; font-size: 15px; line-height: 1.7; color: #A2A3A7">A signed Moonmark is a receipt: Moon saw this fingerprint at this exact moment. Hash your content where it lives and send only the SHA-256 fingerprint, never the content. Moon signs it with Ed25519, and anyone can check the receipt offline with the public key, without asking Moon. Signed bytes, in order, one per line: <code>receipt</code>, <code>sha256:</code> plus the hex, <code>moonmark</code>, <code>unix_ns</code>, <code>key_id</code>, and <code>drand-quicknet:</code> plus the beacon round and signature. The beacon is the latest round of <a href="https://drand.love" style="color: #F2F2F0">drand</a> quicknet, public randomness from the League of Entropy. Its value can&#39;t be known in advance, so it proves the receipt wasn&#39;t signed earlier, and anyone can check it offline with drand&#39;s public key. <code>/v1/verify</code> returns that bound as <code>not_before</code>. Receipts are hybrid (<code>moonmark-receipt/4</code>): a second signature with ML-DSA-87, NIST&#39;s post-quantum standard (FIPS 204) at the strength NSA&#39;s CNSA 2.0 requires, signs the same bytes plus the line <code>ml-dsa-87:</code> and its key id. A full receipt is valid only if both signatures check out. Moon is designed to upgrade its cryptography: every receipt names its version, and every version ever issued stays&nbsp;verifiable.</p>
 </div>
 <div id="signed-responses" style="scroll-margin-top: 96px; display: flex; flex-direction: column; gap: 12px; padding: 40px 0 8px; border-top: 1px solid #1C1D20">
 <div style="font-family: 'Syncopate', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.24em">SIGNED RESPONSES · TRUST&nbsp;WITHOUT&nbsp;HTTPS</div>
@@ -2019,8 +2019,8 @@ curl -X POST https://api.moon369.org/v1/sign \
     &quot;key_id&quot;: &quot;8efd3211b23533ed&quot;,
     &quot;beacon&quot;: { &quot;network&quot;: &quot;drand-quicknet&quot;, &quot;round&quot;: 33754234,
       &quot;signature&quot;: &quot;a3f1…96 hex…&quot; },
-    &quot;pq&quot;: { &quot;alg&quot;: &quot;ML-DSA-65&quot;, &quot;key_id&quot;: &quot;…&quot;,
-      &quot;signature&quot;: &quot;…4,412 characters…&quot; },
+    &quot;pq&quot;: { &quot;alg&quot;: &quot;ML-DSA-87&quot;, &quot;key_id&quot;: &quot;…&quot;,
+      &quot;signature&quot;: &quot;…6,170 characters…&quot; },
     &quot;signature&quot;: &quot;8B3xZAy0NvQXzfcnFDWhsvWbRc66QCEP_TAkZ-YWZ9RpzOQoi_8oHKJD2Fyq8nzUbNL7-5PlGJ94bBxJ3oSVAQ&quot;
   },
   &quot;moonmark_url&quot;: &quot;https://moon369.org/m/1928.05.05-00.40.56.209029029&quot;,
@@ -2259,7 +2259,7 @@ openssl ts -verify -in resp.tsr -data photo.jpg -CAfile moon.pem
 <span style="font-family: 'JetBrains Mono', monospace; font-size: 18px">/v1/evidence</span>
 <span style="font-family: 'Syncopate', sans-serif; font-size: 10px; letter-spacing: 0.2em; padding: 6px 10px; border: 1px solid #24262A; color: #8A8B8F">SIGNED</span>
 </div>
-<p style="margin: 0; max-width: 720px; font-size: 15px; line-height: 1.7; color: #A2A3A7">An evidence statement for a receipt, ready for a legal or compliance file. Moon re-checks the receipt now (both signatures, the drand beacon, the file match if you add <code>sha256</code>, and where it sits in the <a href="/tideline" style="color: #F2F2F0">Tideline</a>) and signs what it found with Ed25519 and ML-DSA-65. The response also returns the receipt and its Merkle proof. Signed bytes: <code>moon-evidence/1</code>, a newline, then the statement as JSON with keys sorted. <a href="/evidence" style="color: #F2F2F0">moon369.org/evidence</a> turns it into a readable report and a&nbsp;bundle.</p>
+<p style="margin: 0; max-width: 720px; font-size: 15px; line-height: 1.7; color: #A2A3A7">An evidence statement for a receipt, ready for a legal or compliance file. Moon re-checks the receipt now (both signatures, the drand beacon, the file match if you add <code>sha256</code>, and where it sits in the <a href="/tideline" style="color: #F2F2F0">Tideline</a>) and signs what it found with Ed25519 and ML-DSA-87. The response also returns the receipt and its Merkle proof. Signed bytes: <code>moon-evidence/1</code>, a newline, then the statement as JSON with keys sorted. <a href="/evidence" style="color: #F2F2F0">moon369.org/evidence</a> turns it into a readable report and a&nbsp;bundle.</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
 <div style="border: 1px solid #24262A; background: #08080A; min-width: 0">
 <div style="display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #24262A; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A8B8F"><span>REQUEST</span><span></span></div>
@@ -2273,7 +2273,7 @@ openssl ts -verify -in resp.tsr -data photo.jpg -CAfile moon.pem
   &quot;statement&quot;: {
     &quot;evidence&quot;: &quot;moon-evidence/1&quot;,
     &quot;checks&quot;: { &quot;valid&quot;: true, &quot;post_quantum&quot;: true,
-      &quot;signatures&quot;: [&quot;Ed25519&quot;, &quot;ML-DSA-65&quot;],
+      &quot;signatures&quot;: [&quot;Ed25519&quot;, &quot;ML-DSA-87&quot;],
       &quot;content_match&quot;: true, &quot;not_before&quot;: {...} },
     &quot;tideline&quot;: { &quot;status&quot;: &quot;sealed&quot;, &quot;lune&quot;: &quot;1928.05.05&quot;, ... },
     &quot;issued&quot;: {...}, &quot;receipt&quot;: {...}

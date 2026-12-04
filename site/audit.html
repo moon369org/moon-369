@@ -150,7 +150,7 @@ footer > div > div:first-child svg{width:64px!important}
 <path d="M312,100 V4 L400,96 V0" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8; stroke-linejoin: bevel;"></path>
 </svg>
 </a>
-<nav aria-label="Main" id="mm-nav" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: Syncopate, sans-serif; font-size: 11px; letter-spacing: 0.28em;">
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: Syncopate, sans-serif; font-size: 11px; letter-spacing: 0.28em;" id="mm-nav">
 <a href="/night">YOUR MOON</a>
 <a href="/uses">USES</a>
 <a href="/tideline">TIDELINE</a>
@@ -185,7 +185,7 @@ console.log(report.ok, report.problems);</pre><button type="button" class="wg-co
 <p class="wg-note">For every lune since the first receipt, the audit:</p>
 <ul class="au-list">
 <li><b>Rebuilds the tide's root</b> from every entry it lists. One changed, added or dropped receipt changes the root.</li>
-<li><b>Checks both of Moon's signatures</b> on the tide: Ed25519 and ML-DSA-65.</li>
+<li><b>Checks both of Moon's signatures</b> on the tide: Ed25519 and ML-DSA.</li>
 <li><b>Checks the chain.</b> Each tide carries the hash of the one before it, so no tide can be swapped, removed or reordered.</li>
 <li><b>Checks for gaps.</b> Empty lunes are sealed too, and every lune that has ended must have a tide.</li>
 <li><b>Checks the count</b> each tide sealed against the receipts the public log listed.</li>
@@ -239,11 +239,13 @@ jobs:
 <div style="max-width: 1280px; margin: 0px auto; padding: 64px 32px; display: flex; flex-direction: column; gap: 22px;">
 <div class="wg-eye">04</div>
 <h2 class="wg-h2">HOW MOON'S KEYS WERE MADE AND ARE KEPT</h2>
-<p class="wg-p">Plainly: there was no witnessed key ceremony and no hardware security module. Moon's keys were generated with standard open-source cryptography software in a private cloud workspace, by Moon's operator, then stored as encrypted secrets on the API host. A backup is held privately by the operator. We'd rather tell you that than imply more. What protects you anyway is that every signature is public, and the Tideline makes any later change visible.</p>
+<p class="wg-p">Since 2026-12-04, Moon's receipt keys live in AWS KMS hardware security modules (FIPS 140-3 Level 3). They were created inside the hardware and can never be exported: Moon's server can only ask them to sign, and every signature is checked against the published public key before it is used. There was no witnessed key ceremony. Moon's first receipt keys and the timestamp keys were generated with standard open-source software in a private cloud workspace, by Moon's operator, and stored as encrypted secrets on the API host, with a backup held privately by the operator. The first receipt keys are now retired and only verify older receipts. What protects you anyway is that every signature is public, and the Tideline makes any later change visible.</p>
 <div class="au-wrap"><table class="au-tbl">
 <tbody><tr><th>KEY</th><th>MADE</th><th>USED FOR</th><th>KEPT</th></tr>
-<tr><td><b>Signing key</b><br>Ed25519</td><td>2026-11-14</td><td>Every receipt and every tide</td><td>Encrypted secret on the API host</td></tr>
-<tr><td><b>Post-quantum key</b><br>ML-DSA-65 (FIPS 204)</td><td>2026-11-14</td><td>The second signature on v3 receipts and tides</td><td>Encrypted secret on the API host</td></tr>
+<tr><td><b>Signing key</b><br>Ed25519</td><td>2026-12-04</td><td>Every receipt and every tide</td><td>AWS KMS hardware, cannot be exported</td></tr>
+<tr><td><b>Post-quantum key</b><br>ML-DSA-87 (FIPS 204)</td><td>2026-12-04</td><td>The second signature on v4 receipts and tides</td><td>AWS KMS hardware, cannot be exported</td></tr>
+<tr><td><b>First signing key</b> (retired)<br>Ed25519</td><td>2026-11-14</td><td>Receipts and tides until 2026-12-04, still verifies them</td><td>Encrypted secret, no longer signs</td></tr>
+<tr><td><b>First post-quantum key</b> (retired)<br>ML-DSA-65 (FIPS 204)</td><td>2026-11-14</td><td>The second signature on v3 receipts and tides</td><td>Encrypted secret, no longer signs</td></tr>
 <tr><td><b>Timestamp authority</b><br>ECDSA P-256</td><td>2026-11-15</td><td>RFC 3161 timestamps for PDFs, code signing and Content Credentials</td><td>Encrypted secret on the API host</td></tr>
 <tr><td><b>Root CA</b><br>ECDSA P-256</td><td>2026-11-15</td><td>Only signs the timestamp authority's certificate and its revocation list</td><td>Still on an online machine. <b>Moving it offline is the next step.</b></td></tr>
 </tbody></table></div>
@@ -263,6 +265,7 @@ jobs:
 <p class="wg-p">Every change to Moon's keys, newest first. Nothing is ever removed from this list.</p>
 <div class="au-wrap"><table class="au-tbl">
 <tbody><tr><th>DATE (UTC)</th><th>WHAT HAPPENED</th></tr>
+<tr><td>2026-12-04</td><td>New Ed25519 and ML-DSA-87 keys created inside AWS KMS hardware and endorsed by the first keys. Receipts move to v4. The first keys are retired and keep verifying older receipts.</td></tr>
 <tr><td>2026-11-16</td><td>Timestamp authority certificate reissued with the same key. The earlier certificate stays valid.</td></tr>
 <tr><td>2026-11-15</td><td>Root CA and timestamp authority keys created. Timestamps start at /v1/tsa.</td></tr>
 <tr><td>2026-11-14</td><td>ML-DSA-65 key created. Receipts move to v3, signed with both keys.</td></tr>
@@ -288,7 +291,7 @@ jobs:
 <nav class="ft" aria-label="Footer">
 <div class="ft-brand"><a href="/" aria-label="Moon home"><svg aria-hidden="true" viewBox="-80 -52 160 104" style="width: 64px; height: auto; display: block;"><circle cx="-30" cy="0" r="46" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 20;"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></circle><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 20;"></path><path d="M11.61,19.61 A46,46 0 0 1 -16.83,44.07" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></path></svg></a><p>Worldwide time, locked to the Moon.<br>Signed, checkable and open to everyone.</p></div>
 <div class="ft-cols"><div class="ft-col"><div class="ft-h">MAKE</div><a href="/app">Moon app</a><a href="/m">Moonmark</a><a href="/tickets">Tickets</a><a href="/passes">Passes</a><a href="/stays">Stays</a><a href="/night">Your Moon</a><a href="/sky-check">Sky Check</a><a href="/calendar">Calendar</a><a href="/eclipses">Eclipses</a><a href="/full-moon">Full moons</a><a href="/field">Field Log</a></div><div class="ft-col"><div class="ft-h">PROVE</div><a href="/sign">Sign a file</a><a href="/verify">Verify a file</a><a href="/notarize">Notarize</a><a href="/certificate">Certificates</a><a href="/tideline">Tideline</a><a href="/audit">Audit</a><a href="/evidence">Evidence</a><a href="/custody">Chain of custody</a><a href="/reseal">Re-seal</a></div><div class="ft-col"><div class="ft-h">BUILD</div><a href="/api">API</a><a href="/examples">Examples</a><a href="/widgets">Widgets</a><a href="/verified">Verified badge</a><a href="/guides">Guides</a><a href="/uses">Uses</a><a href="/status">Status</a></div><div class="ft-col"><div class="ft-h">LEARN</div><a href="/trust">Trust</a><a href="/see">See it work</a><a href="/quantum">Quantum</a><a href="/quantum-check">Quantum check</a><a href="/press">Press</a><a href="/#faq">FAQ</a></div></div>
-<div class="ft-base"><span>Moon · The new standard for time</span><a href="https://x.com/M00N_369" target="_blank" rel="noopener" aria-label="Moon on X" style="display: inline-flex; align-items: center; gap: 8px; color: #8A8B8F; text-decoration: none"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@M00N_369</a><span>Open source under the MIT license</span></div>
+<div class="ft-base"><span>Moon · The new standard for time</span><a href="https://x.com/M00N_369" target="_blank" rel="noopener" aria-label="Moon on X" style="display: inline-flex; align-items: center; gap: 8px; color: rgb(138, 139, 143); text-decoration: none;"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>@M00N_369</a><span>Open source under the MIT license</span></div>
 </nav>
 </footer>
 
@@ -345,7 +348,7 @@ console.log(report.ok, report.problems);</pre><button type="button" class="wg-co
 <p class="wg-note">For every lune since the first receipt, the audit:</p>
 <ul class="au-list">
 <li><b>Rebuilds the tide&#39;s root</b> from every entry it lists. One changed, added or dropped receipt changes the root.</li>
-<li><b>Checks both of Moon&#39;s signatures</b> on the tide: Ed25519 and ML-DSA-65.</li>
+<li><b>Checks both of Moon&#39;s signatures</b> on the tide: Ed25519 and ML-DSA.</li>
 <li><b>Checks the chain.</b> Each tide carries the hash of the one before it, so no tide can be swapped, removed or reordered.</li>
 <li><b>Checks for gaps.</b> Empty lunes are sealed too, and every lune that has ended must have a tide.</li>
 <li><b>Checks the count</b> each tide sealed against the receipts the public log listed.</li>
@@ -399,11 +402,13 @@ jobs:
 <div style="max-width: 1280px; margin: 0 auto; padding: 64px 32px; display: flex; flex-direction: column; gap: 22px">
 <div class="wg-eye">04</div>
 <h2 class="wg-h2">HOW MOON&#39;S KEYS WERE MADE AND ARE KEPT</h2>
-<p class="wg-p">Plainly: there was no witnessed key ceremony and no hardware security module. Moon&#39;s keys were generated with standard open-source cryptography software in a private cloud workspace, by Moon&#39;s operator, then stored as encrypted secrets on the API host. A backup is held privately by the operator. We&#39;d rather tell you that than imply more. What protects you anyway is that every signature is public, and the Tideline makes any later change visible.</p>
+<p class="wg-p">Since 2026-12-04, Moon&#39;s receipt keys live in AWS KMS hardware security modules (FIPS 140-3 Level 3). They were created inside the hardware and can never be exported: Moon&#39;s server can only ask them to sign, and every signature is checked against the published public key before it is used. There was no witnessed key ceremony. Moon&#39;s first receipt keys and the timestamp keys were generated with standard open-source software in a private cloud workspace, by Moon&#39;s operator, and stored as encrypted secrets on the API host, with a backup held privately by the operator. The first receipt keys are now retired and only verify older receipts. What protects you anyway is that every signature is public, and the Tideline makes any later change visible.</p>
 <div class="au-wrap"><table class="au-tbl">
 <tr><th>KEY</th><th>MADE</th><th>USED FOR</th><th>KEPT</th></tr>
-<tr><td><b>Signing key</b><br>Ed25519</td><td>2026-11-14</td><td>Every receipt and every tide</td><td>Encrypted secret on the API host</td></tr>
-<tr><td><b>Post-quantum key</b><br>ML-DSA-65 (FIPS 204)</td><td>2026-11-14</td><td>The second signature on v3 receipts and tides</td><td>Encrypted secret on the API host</td></tr>
+<tr><td><b>Signing key</b><br>Ed25519</td><td>2026-12-04</td><td>Every receipt and every tide</td><td>AWS KMS hardware, cannot be exported</td></tr>
+<tr><td><b>Post-quantum key</b><br>ML-DSA-87 (FIPS 204)</td><td>2026-12-04</td><td>The second signature on v4 receipts and tides</td><td>AWS KMS hardware, cannot be exported</td></tr>
+<tr><td><b>First signing key</b> (retired)<br>Ed25519</td><td>2026-11-14</td><td>Receipts and tides until 2026-12-04, still verifies them</td><td>Encrypted secret, no longer signs</td></tr>
+<tr><td><b>First post-quantum key</b> (retired)<br>ML-DSA-65 (FIPS 204)</td><td>2026-11-14</td><td>The second signature on v3 receipts and tides</td><td>Encrypted secret, no longer signs</td></tr>
 <tr><td><b>Timestamp authority</b><br>ECDSA P-256</td><td>2026-11-15</td><td>RFC 3161 timestamps for PDFs, code signing and Content Credentials</td><td>Encrypted secret on the API host</td></tr>
 <tr><td><b>Root CA</b><br>ECDSA P-256</td><td>2026-11-15</td><td>Only signs the timestamp authority&#39;s certificate and its revocation list</td><td>Still on an online machine. <b>Moving it offline is the next step.</b></td></tr>
 </table></div>
@@ -423,6 +428,7 @@ jobs:
 <p class="wg-p">Every change to Moon&#39;s keys, newest first. Nothing is ever removed from this list.</p>
 <div class="au-wrap"><table class="au-tbl">
 <tr><th>DATE (UTC)</th><th>WHAT HAPPENED</th></tr>
+<tr><td>2026-12-04</td><td>New Ed25519 and ML-DSA-87 keys created inside AWS KMS hardware and endorsed by the first keys. Receipts move to v4. The first keys are retired and keep verifying older receipts.</td></tr>
 <tr><td>2026-11-16</td><td>Timestamp authority certificate reissued with the same key. The earlier certificate stays valid.</td></tr>
 <tr><td>2026-11-15</td><td>Root CA and timestamp authority keys created. Timestamps start at /v1/tsa.</td></tr>
 <tr><td>2026-11-14</td><td>ML-DSA-65 key created. Receipts move to v3, signed with both keys.</td></tr>
