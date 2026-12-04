@@ -2158,7 +2158,7 @@
     "THE WITNESSES": "DE GETUIGEN",
     "Independent eyes on every tide": "Onafhankelijke ogen op elk getij",
     "Moon signs receipts on its own, instantly. Then independent witnesses check that each new tide extends the last one they co-signed, and co-sign it. Once two have, the tide is final: not even Moon can rewrite the history behind it. Witnesses only ever see tide hashes, never receipts or files.": "Moon ondertekent bewijzen zelf, direct. Daarna controleren onafhankelijke getuigen dat elk nieuw getij aansluit op het laatste dat zij mee ondertekenden, en ondertekenen het mee. Zodra twee dat hebben gedaan, is het getij definitief: zelfs Moon kan de geschiedenis erachter niet herschrijven. Getuigen zien alleen getij-hashes, nooit bewijzen of bestanden.",
-    "Moon is choosing its first witnesses. Universities, archives, labs and law firms that want to keep Moon honest are welcome.": "Moon kiest zijn eerste getuigen. Universiteiten, archieven, labs en advocatenkantoren die Moon eerlijk willen houden, zijn welkom.",
+    "Moon is choosing its first witnesses. No institutions needed: anyone who wants to keep Moon honest can run one from a single file.": "Moon kiest zijn eerste getuigen. Geen instellingen nodig: iedereen die Moon eerlijk wil houden, kan er een draaien met één bestand.",
     "RUN A WITNESS": "EEN GETUIGE DRAAIEN",
     "BECOME A WITNESS": "GETUIGE WORDEN",
     "WITNESSED": "BEVESTIGD",

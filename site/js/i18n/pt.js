@@ -2160,7 +2160,7 @@
     "THE WITNESSES": "AS TESTEMUNHAS",
     "Independent eyes on every tide": "Olhos independentes em cada maré",
     "Moon signs receipts on its own, instantly. Then independent witnesses check that each new tide extends the last one they co-signed, and co-sign it. Once two have, the tide is final: not even Moon can rewrite the history behind it. Witnesses only ever see tide hashes, never receipts or files.": "A Moon assina recibos sozinha, na hora. Depois, testemunhas independentes verificam que cada nova maré continua a última que cossinaram, e cossinam-na. Quando duas o fizeram, a maré é definitiva: nem a Moon consegue reescrever a história anterior. As testemunhas só veem impressões das marés, nunca recibos nem ficheiros.",
-    "Moon is choosing its first witnesses. Universities, archives, labs and law firms that want to keep Moon honest are welcome.": "A Moon está a escolher as suas primeiras testemunhas. Universidades, arquivos, laboratórios e escritórios de advogados que queiram manter a Moon honesta são bem-vindos.",
+    "Moon is choosing its first witnesses. No institutions needed: anyone who wants to keep Moon honest can run one from a single file.": "A Moon está a escolher as suas primeiras testemunhas. Não são precisas instituições: qualquer pessoa que queira manter a Moon honesta pode correr uma com um único ficheiro.",
     "RUN A WITNESS": "CORRER UMA TESTEMUNHA",
     "BECOME A WITNESS": "SER TESTEMUNHA",
     "WITNESSED": "TESTEMUNHADA",

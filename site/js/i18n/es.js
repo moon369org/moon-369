@@ -1956,7 +1956,7 @@
     "THE WITNESSES": "LOS TESTIGOS",
     "Independent eyes on every tide": "Ojos independientes en cada marea",
     "Moon signs receipts on its own, instantly. Then independent witnesses check that each new tide extends the last one they co-signed, and co-sign it. Once two have, the tide is final: not even Moon can rewrite the history behind it. Witnesses only ever see tide hashes, never receipts or files.": "Moon firma los recibos por su cuenta, al instante. Después, testigos independientes comprueban que cada nueva marea continúa la última que cofirmaron, y la cofirman. Cuando dos lo han hecho, la marea es definitiva: ni siquiera Moon puede reescribir la historia anterior. Los testigos solo ven huellas de mareas, nunca recibos ni archivos.",
-    "Moon is choosing its first witnesses. Universities, archives, labs and law firms that want to keep Moon honest are welcome.": "Moon está eligiendo a sus primeros testigos. Universidades, archivos, laboratorios y bufetes que quieran mantener honesto a Moon son bienvenidos.",
+    "Moon is choosing its first witnesses. No institutions needed: anyone who wants to keep Moon honest can run one from a single file.": "Moon está eligiendo a sus primeros testigos. No hacen falta instituciones: cualquiera que quiera mantener honesto a Moon puede ejecutar uno con un solo archivo.",
     "RUN A WITNESS": "EJECUTAR UN TESTIGO",
     "BECOME A WITNESS": "SER TESTIGO",
     "WITNESSED": "ATESTIGUADA",
