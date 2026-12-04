@@ -2,7 +2,7 @@
 
 Moon time and signed Moonmarks for Rust. Exact to the nanosecond, the same answers as
 [api.moon369.org](https://moon369.org/api) and the `moon369` npm package, with offline verification of Moon's
-receipts: Ed25519, post-quantum ML-DSA-65, and the public drand beacon.
+receipts: Ed25519, post-quantum ML-DSA-65 and ML-DSA-87, and the public drand beacon.
 
 ```toml
 [dependencies]

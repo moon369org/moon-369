@@ -1,5 +1,5 @@
 name: Sign files on Moon
-description: 'Timestamp release files with signed Moonmarks (Ed25519 + ML-DSA-65). Only SHA-256 fingerprints leave the runner.'
+description: 'Timestamp release files with signed Moonmarks (Ed25519 + ML-DSA-87). Only SHA-256 fingerprints leave the runner.'
 author: Moon
 branding:
   icon: moon

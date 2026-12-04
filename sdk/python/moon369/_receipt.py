@@ -1,12 +1,15 @@
-"""Offline verification of signed Moonmark receipts: Ed25519, ML-DSA-65 (v3) and the drand beacon. Mirrors receipt.ts."""
+"""Offline verification of signed Moonmark receipts: Ed25519, ML-DSA-65 (v3), ML-DSA-87 (v4) and the drand beacon. Mirrors receipt.ts."""
 import base64, hashlib, json, re, urllib.request
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from cryptography.exceptions import InvalidSignature
 from ._moon import to_moon, format_moonmark
 
-V1, V2, V3 = "moonmark-receipt/1", "moonmark-receipt/2", "moonmark-receipt/3"
+V1, V2, V3, V4 = "moonmark-receipt/1", "moonmark-receipt/2", "moonmark-receipt/3", "moonmark-receipt/4"
 PQ_ALG = "ML-DSA-65"
+PQ_ALG_87 = "ML-DSA-87"
+_PQ_OF = {V3: PQ_ALG, V4: PQ_ALG_87}
+_PQ_KEY = {PQ_ALG: mldsa.MLDSA65PublicKey, PQ_ALG_87: mldsa.MLDSA87PublicKey}
 KEYS_URL = "https://api.moon369.org/v1/keys"
 QUICKNET = {
     "public_key": "83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a",
@@ -43,11 +46,13 @@ def fetch_keys(url=KEYS_URL):
 
 def signed_bytes(r):
     lines = [r["receipt"], "sha256:" + r["sha256"], r["moonmark"], r["unix_ns"], r["key_id"]]
-    if r["receipt"] in (V2, V3) and r.get("beacon"):
+    if r["receipt"] in (V2, V3, V4) and r.get("beacon"):
         b = r["beacon"]
         lines.append("%s:%d:%s" % (b["network"], b["round"], b["signature"]))
     if r["receipt"] == V3 and r.get("pq"):
         lines.append("ml-dsa-65:" + r["pq"]["key_id"])
+    if r["receipt"] == V4 and r.get("pq"):
+        lines.append("ml-dsa-87:" + r["pq"]["key_id"])
     return "\n".join(lines).encode("utf-8")
 
 
@@ -82,14 +87,15 @@ def verify(receipt, keys=None, content=None, sha256=None, check_beacon=True):
     r = receipt
     if not isinstance(r, dict):
         return {"valid": False, "reason": "not_a_receipt"}
-    if r.get("receipt") not in (V1, V2, V3):
+    if r.get("receipt") not in (V1, V2, V3, V4):
         return {"valid": False, "reason": "unknown_version"}
     b = r.get("beacon")
     beacon_ok = isinstance(b, dict) and b.get("network") == "drand-quicknet" and isinstance(b.get("round"), int) and isinstance(b.get("signature"), str)
     if r["receipt"] == V2 and not beacon_ok:
         return {"valid": False, "reason": "malformed"}
     pq = r.get("pq")
-    if r["receipt"] == V3 and ((b is not None and not beacon_ok) or not isinstance(pq, dict) or pq.get("alg") != PQ_ALG
+    hybrid = r["receipt"] in (V3, V4)
+    if hybrid and ((b is not None and not beacon_ok) or not isinstance(pq, dict) or pq.get("alg") != _PQ_OF[r["receipt"]]
                                or not isinstance(pq.get("key_id"), str) or ("signature" in pq and not isinstance(pq["signature"], str))):
         return {"valid": False, "reason": "malformed"}
     for f in ("sha256", "moonmark", "unix_ns", "key_id", "signature"):
@@ -104,22 +110,22 @@ def verify(receipt, keys=None, content=None, sha256=None, check_beacon=True):
     body = {k: r[k] for k in ("receipt", "sha256", "moonmark", "unix_ns", "key_id")}
     if r["receipt"] != V1 and b:
         body["beacon"] = b
-    if r["receipt"] == V3:
-        body["pq"] = {"alg": PQ_ALG, "key_id": pq["key_id"]}
+    if hybrid:
+        body["pq"] = {"alg": _PQ_OF[r["receipt"]], "key_id": pq["key_id"]}
     msg = signed_bytes(body)
     try:
         Ed25519PublicKey.from_public_bytes(b64url(pk)).verify(b64url(r["signature"]), msg)
     except (InvalidSignature, ValueError):
         return {"valid": False, "reason": "bad_signature"}
     out = {"valid": True, "moonmark": r["moonmark"], "unix_ns": int(r["unix_ns"]), "key_id": r["key_id"]}
-    if r["receipt"] == V3:
+    if hybrid:
         out["post_quantum"] = False
         if "signature" in pq:
             ppk = keys.get(pq["key_id"])
             if not ppk:
                 return {"valid": False, "reason": "unknown_key"}
             try:
-                mldsa.MLDSA65PublicKey.from_public_bytes(b64url(ppk)).verify(b64url(pq["signature"]), msg)
+                _PQ_KEY[_PQ_OF[r["receipt"]]].from_public_bytes(b64url(ppk)).verify(b64url(pq["signature"]), msg)
             except (InvalidSignature, ValueError):
                 return {"valid": False, "reason": "bad_pq_signature"}
             out["post_quantum"] = True

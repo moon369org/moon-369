@@ -1,7 +1,7 @@
 # Moon SDKs
 
 Moon time and signed Moonmarks in every language, with the same answers to the nanosecond and offline
-verification of Moon's receipts (Ed25519, post-quantum ML-DSA-65 and the public drand beacon).
+verification of Moon's receipts (Ed25519, post-quantum ML-DSA-65 and ML-DSA-87, and the public drand beacon).
 
 | Language | Install | Source |
 |---|---|---|
@@ -16,8 +16,8 @@ Moon's API (`POST https://api.moon369.org/v1/sign` with a SHA-256); checking nev
 
 ## Conformance
 
-`vectors.json` holds the shared test vectors: Moon time conversions, valid v1, v2 and v3 receipts (with a real
-drand quicknet beacon and an ML-DSA-65 signature), and one invalid receipt for every failure reason. Every SDK's
+`vectors.json` holds the shared test vectors: Moon time conversions, valid v1, v2, v3 and v4 receipts (with a real
+drand quicknet beacon and an ML-DSA signature, ML-DSA-87 in v4 and ML-DSA-65 in v3), and one invalid receipt for every failure reason. Every SDK's
 tests load this file, and CI runs them all. A new SDK is done when it passes every vector.
 
 `make-vectors.ts` regenerates the file with fresh test keys (`npx tsx sdk/make-vectors.ts` from `api/`), and

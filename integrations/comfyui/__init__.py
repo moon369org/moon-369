@@ -1,6 +1,6 @@
 """Moon for ComfyUI: a Save Image node that signs every image on Moon the moment it's saved.
 
-Each PNG gets <name>.png.moonmark.json next to it, holding Moon's signed receipt (Ed25519 + ML-DSA-65, with a
+Each PNG gets <name>.png.moonmark.json next to it, holding Moon's signed receipt (Ed25519 + ML-DSA-87, with a
 public drand beacon). Only the file's SHA-256 leaves your machine. Set MOON_KEY to register under your name.
 """
 import os

@@ -1,6 +1,6 @@
 # Sign files on Moon (GitHub Action)
 
-Timestamps your release files with signed Moonmarks (Ed25519 + ML-DSA-65, with a public drand beacon).
+Timestamps your release files with signed Moonmarks (Ed25519 + ML-DSA-87, with a public drand beacon).
 Only each file's SHA-256 fingerprint leaves the runner. Anyone can check a file later at
 [moon369.org/verify](https://moon369.org/verify), or offline with the receipt.
 

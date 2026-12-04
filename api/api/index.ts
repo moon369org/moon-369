@@ -59,7 +59,7 @@ const SIGN_LIMIT_DAY = RL_URL && RL_TOKEN ? upstashLimiter(RL_URL, RL_TOKEN, SIG
 
 // Signing key for Moonmark receipts (MOON_SIGNING_KEY: Ed25519, PEM or base64 PKCS8).
 let SIGNER: Signer | undefined;
-// Post-quantum key (MOON_PQ_KEY: 32-byte ML-DSA-65 seed, base64). With it, receipts are hybrid v3 (Ed25519 + ML-DSA-65).
+// Retired local post-quantum key (MOON_PQ_KEY: 32-byte ML-DSA-65 seed, base64), used only when KMS is not configured: receipts are then v3 (Ed25519 + ML-DSA-65).
 // With KMS configured (src/kms.ts) the post-quantum key is ML-DSA-87 and receipts are v4.
 let PQ: PqSigner | undefined;
 try { if (process.env.MOON_PQ_KEY) PQ = PqSigner.fromEnv(process.env.MOON_PQ_KEY); } catch { PQ = undefined; }

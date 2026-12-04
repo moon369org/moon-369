@@ -1,6 +1,6 @@
 //! Moon time and signed Moonmarks for Rust. Exact to the nanosecond, the same answers as
 //! [api.moon369.org](https://moon369.org/api) and the `moon369` npm package, with offline verification of Moon's
-//! receipts: Ed25519, post-quantum ML-DSA-65, and the public drand beacon.
+//! receipts: Ed25519, post-quantum ML-DSA-65 (v3) and ML-DSA-87 (v4), and the public drand beacon.
 //!
 //! ```
 //! let mark = moon369::moonmark_ns(1_794_886_514_418_000_000);
@@ -103,6 +103,9 @@ pub fn moonmark_url(mark: &str) -> String { format!("https://moon369.org/m/{}", 
 pub const V1: &str = "moonmark-receipt/1";
 pub const V2: &str = "moonmark-receipt/2";
 pub const V3: &str = "moonmark-receipt/3";
+/// v4: Ed25519 + ML-DSA-87, the post-quantum parameter set NSA's CNSA 2.0 requires.
+pub const V4: &str = "moonmark-receipt/4";
+fn pq_alg(receipt: &str) -> &'static str { if receipt == V4 { "ML-DSA-87" } else { "ML-DSA-65" } }
 pub const KEYS_URL: &str = "https://api.moon369.org/v1/keys";
 const QUICKNET_PK: &str = "83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a";
 const QUICKNET_GENESIS: i64 = 1692803367;
@@ -128,7 +131,7 @@ pub struct Beacon { pub network: String, pub round: u64, pub signature: String }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Pq { pub alg: String, pub key_id: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub signature: Option<String> }
 
-/// key_id to base64url public key (Ed25519 or ML-DSA-65).
+/// key_id to base64url public key (Ed25519, ML-DSA-65 or ML-DSA-87).
 pub type Keys = HashMap<String, String>;
 
 /// A valid receipt's details.
@@ -149,8 +152,9 @@ impl Invalid {
 /// The exact bytes Moon signs: one field per line, fixed order.
 pub fn signed_bytes(r: &Receipt) -> Vec<u8> {
     let mut lines = vec![r.receipt.clone(), format!("sha256:{}", r.sha256), r.moonmark.clone(), r.unix_ns.clone(), r.key_id.clone()];
-    if (r.receipt == V2 || r.receipt == V3) && r.beacon.is_some() { let b = r.beacon.as_ref().unwrap(); lines.push(format!("{}:{}:{}", b.network, b.round, b.signature)); }
+    if (r.receipt == V2 || r.receipt == V3 || r.receipt == V4) && r.beacon.is_some() { let b = r.beacon.as_ref().unwrap(); lines.push(format!("{}:{}:{}", b.network, b.round, b.signature)); }
     if r.receipt == V3 { if let Some(p) = &r.pq { lines.push(format!("ml-dsa-65:{}", p.key_id)); } }
+    if r.receipt == V4 { if let Some(p) = &r.pq { lines.push(format!("ml-dsa-87:{}", p.key_id)); } }
     lines.join("\n").into_bytes()
 }
 
@@ -180,16 +184,17 @@ fn b64(s: &str) -> Option<Vec<u8>> { URL_SAFE_NO_PAD.decode(s.trim_end_matches('
 /// Check a signed Moonmark receipt against Moon's keys, offline. Pass `sha256` to also check what it covers
 /// (use `fingerprint(bytes)` for a file).
 pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified, Invalid> {
-    if r.receipt != V1 && r.receipt != V2 && r.receipt != V3 { return Err(Invalid::UnknownVersion); }
+    if r.receipt != V1 && r.receipt != V2 && r.receipt != V3 && r.receipt != V4 { return Err(Invalid::UnknownVersion); }
+    let hybrid = r.receipt == V3 || r.receipt == V4;
     let beacon_ok = r.beacon.as_ref().map_or(false, |b| b.network == "drand-quicknet");
     if r.receipt == V2 && !beacon_ok { return Err(Invalid::Malformed); }
-    if r.receipt == V3 && ((r.beacon.is_some() && !beacon_ok) || r.pq.as_ref().map_or(true, |p| p.alg != "ML-DSA-65")) { return Err(Invalid::Malformed); }
+    if hybrid && ((r.beacon.is_some() && !beacon_ok) || r.pq.as_ref().map_or(true, |p| p.alg != pq_alg(&r.receipt))) { return Err(Invalid::Malformed); }
     if r.sha256.len() != 64 || !r.sha256.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)) { return Err(Invalid::Malformed); }
     let ns: BigInt = r.unix_ns.parse().map_err(|_| Invalid::Malformed)?;
     let pk = keys.get(&r.key_id).ok_or(Invalid::UnknownKey)?;
     let body = Receipt { receipt: r.receipt.clone(), sha256: r.sha256.clone(), moonmark: r.moonmark.clone(), unix_ns: r.unix_ns.clone(), key_id: r.key_id.clone(),
         beacon: if r.receipt != V1 { r.beacon.clone() } else { None },
-        pq: if r.receipt == V3 { r.pq.as_ref().map(|p| Pq { alg: p.alg.clone(), key_id: p.key_id.clone(), signature: None }) } else { None },
+        pq: if hybrid { r.pq.as_ref().map(|p| Pq { alg: p.alg.clone(), key_id: p.key_id.clone(), signature: None }) } else { None },
         signature: String::new() };
     let msg = signed_bytes(&body);
     let ok = (|| {
@@ -200,18 +205,12 @@ pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified
     })().is_some();
     if !ok { return Err(Invalid::BadSignature); }
     let mut post_quantum = None;
-    if r.receipt == V3 {
+    if hybrid {
         let p = r.pq.as_ref().unwrap();
         post_quantum = Some(false);
         if let Some(sig) = &p.signature {
             let ppk = keys.get(&p.key_id).ok_or(Invalid::UnknownKey)?;
-            let ok = (|| {
-                use ml_dsa::{EncodedVerifyingKey, MlDsa65, Signature, VerifyingKey};
-                let enc = EncodedVerifyingKey::<MlDsa65>::try_from(b64(ppk)?.as_slice()).ok()?;
-                let vk = VerifyingKey::<MlDsa65>::decode(&enc);
-                let s = Signature::<MlDsa65>::try_from(b64(sig)?.as_slice()).ok()?;
-                vk.verify_with_context(&msg, &[], &s).then_some(())
-            })().is_some();
+            let ok = if r.receipt == V4 { verify_pq::<ml_dsa::MlDsa87>(ppk, sig, &msg) } else { verify_pq::<ml_dsa::MlDsa65>(ppk, sig, &msg) };
             if !ok { return Err(Invalid::BadPqSignature); }
             post_quantum = Some(true);
         }
@@ -231,4 +230,15 @@ pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified
 pub fn parse_receipt(json: &str) -> Result<Receipt, serde_json::Error> {
     let v: serde_json::Value = serde_json::from_str(json)?;
     match v.get("receipt") { Some(inner) if inner.is_object() => serde_json::from_value(inner.clone()), _ => serde_json::from_value(v) }
+}
+
+/// An ML-DSA signature (FIPS 204, empty context) over msg, with a base64url public key and signature.
+fn verify_pq<P: ml_dsa::MlDsaParams>(pub_b64: &str, sig_b64: &str, msg: &[u8]) -> bool {
+    (|| {
+        use ml_dsa::{EncodedVerifyingKey, Signature, VerifyingKey};
+        let enc = EncodedVerifyingKey::<P>::try_from(b64(pub_b64)?.as_slice()).ok()?;
+        let vk = VerifyingKey::<P>::decode(&enc);
+        let s = Signature::<P>::try_from(b64(sig_b64)?.as_slice()).ok()?;
+        vk.verify_with_context(msg, &[], &s).then_some(())
+    })().is_some()
 }

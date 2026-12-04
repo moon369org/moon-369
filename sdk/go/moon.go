@@ -1,6 +1,6 @@
 // Package moon369 gives Moon time and signed Moonmarks to Go programs: exact to the nanosecond, the same answers as
 // api.moon369.org and the moon369 npm package, with offline verification of Moon's receipts (Ed25519,
-// post-quantum ML-DSA-65 and the public drand beacon).
+// post-quantum ML-DSA-65 and ML-DSA-87, and the public drand beacon).
 //
 //	moon369.Moonmark(time.Now())                    // "1928.05.07 11:48:26.890049876"
 //	ns, _ := moon369.FromMoonmark("1928.05.07 11:48:26")

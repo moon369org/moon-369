@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0 (Moon 05, Lune 24, Year 1928)
+
+- **Keys in hardware**: Moon's receipt keys now live in AWS KMS hardware security modules (FIPS 140-3 Level 3). They were created inside the hardware and can never be exported; every signature KMS returns is checked against the published public key before it is used. New keys: Ed25519 `4844505679003381` and ML-DSA-87 `a18fbf2885d579ac`.
+- **Receipts move to `moonmark-receipt/4`**: Ed25519 plus ML-DSA-87 (FIPS 204), the post-quantum parameter set NSA's CNSA 2.0 requires. Signed bytes end with `ml-dsa-87:` + the post-quantum key_id. v1, v2 and v3 receipts stay valid.
+- **Key endorsement**: the first keys (Ed25519 `8efd3211b23533ed`, ML-DSA-65 `ba9ac6c331f7528a`) signed a `moon-key-endorsement/1` statement naming the new keys, published in `/v1/keys` and in signed answers. Clients that pin the first keys follow it to trust the new ones. The first keys are retired and only verify older receipts.
+- **SDKs**: the Go, Python and Rust SDKs verify v4 receipts (1.1.0). The shared vectors include a v4 receipt.
+
 ## 1.11.0 (Moon 05, Lune 10, Year 1928)
 
 - **Stays**: guest passes for short-term rentals that a lock checks offline. `POST /v1/stays` adds a door (time zone, check-in and check-out hours) and returns its key and a PIN secret the lock keeps. `POST /v1/stays/{door}/book` makes a stay with a single-use invite and a 10-digit backup PIN. `POST /v1/stays/{door}/join` binds the stay to the guest's P-256 key and returns a pass: Moon's Ed25519 signature over `moon-stay-pass/1`, door, stay, phone key, and a window (renewed daily by default with `POST /v1/stays/{door}/pass`). The phone signs `moon-stay-code/1|{door}|{stay}|{w}` every 30 seconds; a lock checks the pass, the window, the code and the PIN with only Moon's public key and its own clock.

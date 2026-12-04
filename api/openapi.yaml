@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Moon API
-  version: 1.11.0
+  version: 1.12.0
   summary: The open standard for time. The worldwide timestamp, locked to the moon.
   license: { name: MIT, identifier: MIT }
   description: |
@@ -47,10 +47,10 @@ components:
             contact: { type: string, description: Email for higher limits. Present on rate_limited. }
     Receipt:
       type: object
-      description: 'A signed Moonmark. Signed bytes are receipt, "sha256:" + sha256, moonmark, unix_ns, key_id, then "drand-quicknet:" + round + ":" + beacon signature (v2, and v3 when present), then "ml-dsa-65:" + post-quantum key_id (v3), joined by newlines (UTF-8), signed with Ed25519.'
+      description: 'A signed Moonmark. Signed bytes are receipt, "sha256:" + sha256, moonmark, unix_ns, key_id, then "drand-quicknet:" + round + ":" + beacon signature (v2, and v3/v4 when present), then "ml-dsa-65:" (v3) or "ml-dsa-87:" (v4) + post-quantum key_id, joined by newlines (UTF-8), signed with Ed25519.'
       required: [receipt, sha256, moonmark, unix_ns, key_id, signature]
       properties:
-        receipt: { type: string, enum: [moonmark-receipt/1, moonmark-receipt/2, moonmark-receipt/3] }
+        receipt: { type: string, enum: [moonmark-receipt/1, moonmark-receipt/2, moonmark-receipt/3, moonmark-receipt/4], description: Moon issues v4 today. Every earlier version stays valid. }
         sha256: { type: string, pattern: '^[0-9a-f]{64}$', description: Fingerprint of the signed content }
         moonmark: { type: string, example: '1928.05.05 00:40:56.209029029' }
         unix_ns: { type: string, description: The same moment in Unix nanoseconds }
@@ -64,11 +64,11 @@ components:
             signature: { type: string, description: 96 hex BLS signature from drand }
         pq:
           type: object
-          description: 'v3: the post-quantum signature. ML-DSA-65 (FIPS 204) over the same bytes as the Ed25519 signature. A full v3 receipt is valid only if both check out.'
+          description: 'v3, v4: the post-quantum signature over the same bytes as the Ed25519 signature. ML-DSA-65 in v3, ML-DSA-87 in v4 (FIPS 204; the parameter set NSA CNSA 2.0 requires). A full hybrid receipt is valid only if both check out.'
           properties:
-            alg: { type: string, enum: [ML-DSA-65] }
+            alg: { type: string, enum: [ML-DSA-65, ML-DSA-87] }
             key_id: { type: string }
-            signature: { type: string, description: base64url ML-DSA-65 signature (3,309 bytes) }
+            signature: { type: string, description: 'base64url ML-DSA signature: 3,309 bytes (ML-DSA-65) or 4,627 bytes (ML-DSA-87)' }
         signature: { type: string, description: base64url Ed25519 signature }
   responses:
     BadRequest: { description: Invalid input, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -187,7 +187,7 @@ paths:
   /v1/evidence:
     post:
       summary: A signed evidence statement for a receipt
-      description: 'Moon checks the receipt now (signatures, beacon, optional file fingerprint, Tideline inclusion, anchors) and signs what it found with Ed25519 and ML-DSA-65. Signed bytes are "moon-evidence/1", a newline, then the statement as JSON with keys sorted.'
+      description: 'Moon checks the receipt now (signatures, beacon, optional file fingerprint, Tideline inclusion, anchors) and signs what it found with Ed25519 and ML-DSA-87. Signed bytes are "moon-evidence/1", a newline, then the statement as JSON with keys sorted.'
       requestBody: { content: { application/json: { schema: { type: object, properties: { receipt: { $ref: '#/components/schemas/Receipt' }, sha256: { type: string } } } } } }
       responses: { '200': { description: 'statement, signature, receipt and proof' } }
   /v1/tideline:

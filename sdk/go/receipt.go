@@ -17,6 +17,7 @@ import (
 
 	"github.com/cloudflare/circl/sign/bls"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
+	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
 )
 
 // Receipt is a signed Moonmark, exactly as Moon's API returns it.
@@ -38,14 +39,14 @@ type Beacon struct {
 	Signature string `json:"signature"`
 }
 
-// PQ is the post-quantum (ML-DSA-65) signature of a v3 receipt.
+// PQ is the post-quantum signature of a hybrid receipt: ML-DSA-65 in v3, ML-DSA-87 in v4.
 type PQ struct {
 	Alg       string  `json:"alg"`
 	KeyID     string  `json:"key_id"`
 	Signature *string `json:"signature,omitempty"`
 }
 
-// Keys maps key_id to a base64url public key (Ed25519 or ML-DSA-65).
+// Keys maps key_id to a base64url public key (Ed25519, ML-DSA-65 or ML-DSA-87).
 type Keys map[string]string
 
 // Result of Verify. When Valid is false, Reason is one of the npm package's reasons.
@@ -64,6 +65,8 @@ const (
 	V1 = "moonmark-receipt/1"
 	V2 = "moonmark-receipt/2"
 	V3 = "moonmark-receipt/3"
+	// V4 receipts are signed with Ed25519 and ML-DSA-87 (the parameter set NSA's CNSA 2.0 requires).
+	V4 = "moonmark-receipt/4"
 	// KeysURL lists Moon's public keys.
 	KeysURL = "https://api.moon369.org/v1/keys"
 )
@@ -113,11 +116,14 @@ func FetchKeys() (Keys, error) {
 // SignedBytes are the exact bytes Moon signs: one field per line, fixed order.
 func SignedBytes(r *Receipt) []byte {
 	lines := []string{r.Receipt, "sha256:" + r.SHA256, r.Moonmark, r.UnixNs, r.KeyID}
-	if (r.Receipt == V2 || r.Receipt == V3) && r.Beacon != nil {
+	if (r.Receipt == V2 || r.Receipt == V3 || r.Receipt == V4) && r.Beacon != nil {
 		lines = append(lines, fmt.Sprintf("%s:%d:%s", r.Beacon.Network, r.Beacon.Round, r.Beacon.Signature))
 	}
 	if r.Receipt == V3 && r.PQ != nil {
 		lines = append(lines, "ml-dsa-65:"+r.PQ.KeyID)
+	}
+	if r.Receipt == V4 && r.PQ != nil {
+		lines = append(lines, "ml-dsa-87:"+r.PQ.KeyID)
 	}
 	return []byte(strings.Join(lines, "\n"))
 }
@@ -166,7 +172,7 @@ func Verify(r *Receipt, keys Keys, options ...Option) Result {
 	if r == nil {
 		return bad("not_a_receipt")
 	}
-	if r.Receipt != V1 && r.Receipt != V2 && r.Receipt != V3 {
+	if r.Receipt != V1 && r.Receipt != V2 && r.Receipt != V3 && r.Receipt != V4 {
 		return bad("unknown_version")
 	}
 	b := r.Beacon
@@ -174,7 +180,12 @@ func Verify(r *Receipt, keys Keys, options ...Option) Result {
 	if r.Receipt == V2 && !beaconOK {
 		return bad("malformed")
 	}
-	if r.Receipt == V3 && ((b != nil && !beaconOK) || r.PQ == nil || r.PQ.Alg != "ML-DSA-65" || r.PQ.KeyID == "") {
+	hybrid := r.Receipt == V3 || r.Receipt == V4
+	pqAlg := "ML-DSA-65"
+	if r.Receipt == V4 {
+		pqAlg = "ML-DSA-87"
+	}
+	if hybrid && ((b != nil && !beaconOK) || r.PQ == nil || r.PQ.Alg != pqAlg || r.PQ.KeyID == "") {
 		return bad("malformed")
 	}
 	if !hex64.MatchString(r.SHA256) || !intRe.MatchString(r.UnixNs) || r.Moonmark == "" || r.KeyID == "" || r.Signature == "" {
@@ -188,8 +199,8 @@ func Verify(r *Receipt, keys Keys, options ...Option) Result {
 	if r.Receipt != V1 && b != nil {
 		body.Beacon = b
 	}
-	if r.Receipt == V3 {
-		body.PQ = &PQ{Alg: "ML-DSA-65", KeyID: r.PQ.KeyID}
+	if hybrid {
+		body.PQ = &PQ{Alg: pqAlg, KeyID: r.PQ.KeyID}
 	}
 	msg := SignedBytes(&body)
 	pk, err1 := b64(pkS)
@@ -198,7 +209,7 @@ func Verify(r *Receipt, keys Keys, options ...Option) Result {
 		return bad("bad_signature")
 	}
 	res := Result{Valid: true, Moonmark: r.Moonmark, KeyID: r.KeyID}
-	if r.Receipt == V3 {
+	if hybrid {
 		pq := false
 		if r.PQ.Signature != nil {
 			ppkS, ok := keys[r.PQ.KeyID]
@@ -207,8 +218,7 @@ func Verify(r *Receipt, keys Keys, options ...Option) Result {
 			}
 			ppk, e1 := b64(ppkS)
 			psig, e2 := b64(*r.PQ.Signature)
-			var key mldsa65.PublicKey
-			if e1 != nil || e2 != nil || key.UnmarshalBinary(ppk) != nil || !mldsa65.Verify(&key, msg, nil, psig) {
+			if e1 != nil || e2 != nil || !verifyPQ(pqAlg, ppk, msg, psig) {
 				return bad("bad_pq_signature")
 			}
 			pq = true
@@ -254,4 +264,17 @@ func ParseReceipt(data []byte) (*Receipt, error) {
 		return nil, err
 	}
 	return &r, nil
+}
+
+// verifyPQ checks an ML-DSA-65 or ML-DSA-87 signature (FIPS 204, empty context).
+func verifyPQ(alg string, pub, msg, sig []byte) bool {
+	switch alg {
+	case "ML-DSA-65":
+		var k mldsa65.PublicKey
+		return k.UnmarshalBinary(pub) == nil && mldsa65.Verify(&k, msg, nil, sig)
+	case "ML-DSA-87":
+		var k mldsa87.PublicKey
+		return k.UnmarshalBinary(pub) == nil && mldsa87.Verify(&k, msg, nil, sig)
+	}
+	return false
 }

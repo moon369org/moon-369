@@ -1,9 +1,9 @@
 [package]
 name = "moon369"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 rust-version = "1.87"
-description = "Moon time and signed Moonmarks: the worldwide timestamp locked to the moon, with offline verification (Ed25519, ML-DSA-65, drand)."
+description = "Moon time and signed Moonmarks: the worldwide timestamp locked to the moon, with offline verification (Ed25519, ML-DSA-65/87, drand)."
 license = "MIT"
 repository = "https://github.com/moon369org/moon-369"
 homepage = "https://moon369.org"
