@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Moon API
-  version: 1.12.0
+  version: 1.13.0
   summary: The open standard for time. The worldwide timestamp, locked to the moon.
   license: { name: MIT, identifier: MIT }
   description: |
@@ -192,8 +192,9 @@ paths:
       responses: { '200': { description: 'statement, signature, receipt and proof' } }
   /v1/tideline:
     get:
-      summary: The Tideline, Moon's public log. Recent tides (sealed lunes) and the open lune.
-      responses: { '200': { description: Tides, newest first } }
+      summary: The Tideline, Moon's public log. Recent tides (sealed lunes) and the open lune. Each tide carries its witnesses (co-signatures, quorum, final). With ?after=<lune_index>, the tides after it, oldest first, for witnesses catching up.
+      parameters: [{ name: after, in: query, schema: { type: integer } }, { name: limit, in: query, schema: { type: integer, maximum: 100 } }]
+      responses: { '200': { description: Tides, newest first (oldest first with after) } }
   /v1/tideline/{lune}:
     get:
       summary: One lune's tide (Merkle root, chain link, signatures, XRP Ledger and Bitcoin anchors), or its status if not sealed yet. Add .txt for the signed tide bytes, or .ots for its OpenTimestamps Bitcoin proof
@@ -204,6 +205,15 @@ paths:
       summary: Inclusion proof that a receipt is in its lune's tide
       requestBody: { content: { application/json: { schema: { type: object, properties: { receipt: { $ref: '#/components/schemas/Receipt' } } } } } }
       responses: { '200': { description: 'status sealed (index, size, path, root, tide), pending, or not_found' } }
+  /v1/witnesses:
+    get:
+      summary: The Tideline's witnesses (name, operator, Ed25519 public key) and the quorum that makes a tide final
+      responses: { '200': { description: Witnesses and quorum } }
+  /v1/witness/cosign:
+    post:
+      summary: 'A registered witness submits its co-signature on a sealed tide: Ed25519 over moon-witness/1, witness:<name>, key:<key_id>, lune:<lune>, index:<lune_index>, tide:<hash>, time:<unix seconds>, joined by newlines'
+      requestBody: { content: { application/json: { schema: { type: object, required: [witness, lune, tide, time, signature], properties: { witness: { type: string }, lune: { type: string }, tide: { type: string }, time: { type: integer }, signature: { type: string } } } } } }
+      responses: { '200': { description: 'accepted, with count, quorum and final' }, '403': { description: Unknown witness or bad signature }, '409': { description: Not this tide's hash } }
   /v1/keys:
     get:
       summary: Moon's public signing keys, active and retired

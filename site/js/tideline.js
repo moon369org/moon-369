@@ -185,11 +185,27 @@
     var ts = S.tides.slice(0, 4).reverse();
     box.innerHTML = ts.map(function (t, i) {
       var newest = i === ts.length - 1, linked = i > 0 && t.prev === ts[i - 1].hash;
+      var w = t.witnesses;
       return '<div class="tl-link' + (newest ? ' new' : '') + '"><div class="tl-link-h"><span>' + esc(T(newest ? 'LATEST TIDE' : 'TIDE')) + '</span><b translate="no">' + esc(t.lune) + '</b></div>' +
         '<dl><dt>' + esc(T('ITEMS')) + '</dt><dd>' + esc(String(t.size)) + '</dd>' +
         '<dt>' + esc(T('PREV')) + '</dt><dd class="m' + (linked ? ' hit' : '') + '" title="' + esc(t.prev || '') + '">' + esc(t.prev ? short(t.prev) : T('FIRST')) + '</dd>' +
-        '<dt>' + esc(T('HASH')) + '</dt><dd class="m hit" title="' + esc(t.hash || '') + '">' + esc(t.hash ? short(t.hash) : '–') + '</dd></dl></div>';
+        '<dt>' + esc(T('HASH')) + '</dt><dd class="m hit" title="' + esc(t.hash || '') + '">' + esc(t.hash ? short(t.hash) : '–') + '</dd>' +
+        '<dt>' + esc(T('WITNESSED')) + '</dt><dd' + (w && w.final ? ' class="hit"' : '') + '>' + esc(!w ? '–' : w.final ? T('FINAL') : w.count + ' / ' + w.quorum) + '</dd></dl></div>';
     }).join('');
+  }
+
+  // ---------- the witnesses: independent operators who co-sign each tide ----------
+  function witnesses() {
+    var box = $('[data-tl-witnesses]'); if (!box) return;
+    getJSON('/v1/witnesses').then(function (b) {
+      var ws = b.witnesses || [];
+      if (!ws.length) return;
+      box.innerHTML = ws.map(function (w) {
+        return '<div class="tl-wit"><div class="tl-wit-h"><b>' + esc(w.operator) + '</b><span translate="no">' + esc(w.name) + '</span></div>' +
+          '<dl><dt>' + esc(T('KEY')) + '</dt><dd class="m" translate="no">' + esc(w.key_id) + '</dd><dt>' + esc(T('SINCE')) + '</dt><dd translate="no">' + esc(w.since) + '</dd></dl>' +
+          (w.url ? '<a class="tl-wit-a" href="' + esc(w.url) + '" rel="noopener" target="_blank">' + esc(T('ABOUT THIS WITNESS')) + '</a>' : '') + '</div>';
+      }).join('');
+    }).catch(function () {});
   }
   // ---------- loading the record ----------
   function load() {
@@ -355,11 +371,11 @@
     setInterval(tick, 1000); tick();
     // Lines, labels and the feed are drawn by script: draw them again once the page's language arrives.
     window.addEventListener('moon:lang', function () {
-      if (!S.sealing) drawLines(S.tides); feed(); table();
+      if (!S.sealing) drawLines(S.tides); feed(); table(); chain(); witnesses();
       var ta = $('[data-tl-text]'); if (ta) ta.placeholder = T('Paste text or a receipt');
     });
     if (PREVIEW) { var b = $('[data-tl-pv]'); if (b) b.hidden = false; previewData(); stats(); return; }
-    load(); loadStats();
+    load(); loadStats(); witnesses();
     setInterval(load, 15000); setInterval(loadStats, 60000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

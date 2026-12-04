@@ -67,6 +67,13 @@ header.hd-stuck{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(1
 .tl-btn.solid{background:#E9E4D8;color:#0B0B0D}.tl-btn.solid:hover{background:#FFFFFF;color:#0B0B0D}
 .tl-btn:focus-visible{outline:2px solid #E9E4D8;outline-offset:3px}
 .tl-sec{border-top:1px solid #1C1D20}
+.tl-wits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:6px}
+.tl-wit{border:1px solid #2A2C31;background:#0E0F11;padding:20px;display:flex;flex-direction:column;gap:14px}
+.tl-wit-empty{grid-column:1/-1}.tl-wit-empty p{margin:0;text-wrap:balance;color:#B9B6AE;font-size:15px;line-height:1.65;max-width:640px}
+.tl-wit-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.tl-wit-h b{font-weight:500;color:#E9E4D8}.tl-wit-h span{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:#8A8B8F}
+.tl-wit dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-family:'JetBrains Mono',monospace;font-size:12px}.tl-wit dt{color:#8A8B8F;letter-spacing:.18em;font-size:11px}.tl-wit dd{margin:0;text-align:right;color:#B9B6AE}
+.tl-wit-a{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:#E9E4D8}
+@media (max-width:900px){.tl-wits{grid-template-columns:1fr}}
 .tl-chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px;margin-top:10px}
 .tl-link{position:relative;border:1px solid #2A2C31;padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px;background:#0E0F11}
 .tl-link+.tl-link::before{content:"";position:absolute;left:-41px;top:50%;width:40px;height:1px;background:#8A8B8F}
@@ -288,7 +295,17 @@ footer > div > div:first-child svg{width:64px!important}
 <div class="tl-k">THE PROOFCHAIN</div>
 <h2 class="tl-h2">Every tide locks in the&nbsp;one&nbsp;before</h2>
 <p class="tl-cap">Every lune's receipts are sealed into one tide, and every tide carries the fingerprint of the tide before it. Change a single old receipt and every tide after it stops matching, so the newest tide vouches for the whole&nbsp;history.</p>
-<div class="tl-chain" data-tl-chain><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd></dl></div></div>
+<div class="tl-chain" data-tl-chain><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd><dt>WITNESSED</dt><dd>–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd><dt>WITNESSED</dt><dd>–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd><dt>WITNESSED</dt><dd>–</dd></dl></div><div class="tl-link"><div class="tl-link-h"><span>TIDE</span><b translate="no">–</b></div><dl><dt>ITEMS</dt><dd>–</dd><dt>PREV</dt><dd class="m">–</dd><dt>HASH</dt><dd class="m">–</dd><dt>WITNESSED</dt><dd>–</dd></dl></div></div>
+</div>
+</section>
+
+<section class="tl-sec" id="witnesses">
+<div class="tl-wrap tl-sec-in">
+<div class="tl-k">THE WITNESSES</div>
+<h2 class="tl-h2">Independent eyes on every&nbsp;tide</h2>
+<p class="tl-cap">Moon signs receipts on its own, instantly. Then independent witnesses check that each new tide extends the last one they co-signed, and co-sign it. Once two have, the tide is final: not even Moon can rewrite the history behind it. Witnesses only ever see tide hashes, never receipts or&nbsp;files.</p>
+<div class="tl-wits" data-tl-witnesses><div class="tl-wit tl-wit-empty"><p>Moon is choosing its first witnesses. Universities, archives, labs and law firms that want to keep Moon honest are&nbsp;welcome.</p></div></div>
+<div class="tl-btns"><a class="tl-btn" href="https://github.com/moon369org/moon-369/tree/main/witness" rel="noopener" target="_blank">RUN A WITNESS</a><a class="tl-btn" href="mailto:moon369org@proton.me?subject=Tideline%20witness">BECOME A WITNESS</a></div>
 </div>
 </section>
 

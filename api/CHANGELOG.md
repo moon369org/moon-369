@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0 (Moon 05, Lune 24, Year 1928)
+
+- **Tideline witnesses**: independent operators check that every new tide extends the last one they co-signed, then co-sign it with their own Ed25519 key (`moon-witness/1`). A tide is final once the quorum (2) has co-signed. A witness never sees receipts or files, only tide hashes, and refuses any tide that does not chain onto the last one it signed, so not even Moon can fork or rewrite the history behind a final tide.
+- **`GET /v1/witnesses`** (the list and the quorum), **`POST /v1/witness/cosign`**, a `witnesses` block on every tide (`count`, `quorum`, `final`, `cosignatures`), and **`GET /v1/tideline?after=<lune_index>`** for witnesses catching up.
+- **The witness program**: `witness/moon-witness.mjs`, one file, Node 18+, no dependencies. It pins Moon's keys, follows key endorsements, keeps its own record of every co-signature, and raises an alert (exit code 2) if the chain ever breaks.
+
 ## 1.12.0 (Moon 05, Lune 24, Year 1928)
 
 - **Keys in hardware**: Moon's receipt keys now live in AWS KMS hardware security modules (FIPS 140-3 Level 3). They were created inside the hardware and can never be exported; every signature KMS returns is checked against the published public key before it is used. New keys: Ed25519 `4844505679003381` and ML-DSA-87 `a18fbf2885d579ac`.

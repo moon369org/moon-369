@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { MOON_DAY_NS, unixNsToMoonNs, moonNsToUnixNs, fromMoonNs, moonNsOf, unixNsToIso } from './moon.js';
 import { leafHash, merkleRoot, inclusionProof } from './merkle.js';
 import { signedBytes, type PqAlg, type Receipt, type Signer } from './receipt.js';
+import type { Cosignature } from './witness.js';
 
 export const TIDELINE = 'tideline/1';
 
@@ -56,10 +57,15 @@ export interface TideStore {
   lock(key: string, seconds: number): Promise<boolean>;
   addCheckpoint(cp: Checkpoint): Promise<void>;
   checkpoints(lune: number): Promise<Checkpoint[]>;
+  /** Witness co-signatures on a sealed tide, one per witness (a later one replaces an earlier one). */
+  addCosig(lune: number, c: Cosignature): Promise<void>;
+  cosigs(lune: number): Promise<Cosignature[]>;
+  /** Co-signatures for many tides in one round trip. */
+  cosigsMany(lunes: number[]): Promise<Cosignature[][]>;
 }
 
 export function memoryStore(): TideStore {
-  const L = new Map<number, string[]>(), T = new Map<number, Tide>(), O = new Map<number, Buffer>(), K = new Map<string, number>(), C = new Map<number, Checkpoint[]>(); let h: number | null = null, f: number | null = null;
+  const L = new Map<number, string[]>(), T = new Map<number, Tide>(), O = new Map<number, Buffer>(), K = new Map<string, number>(), C = new Map<number, Checkpoint[]>(), W = new Map<number, Map<string, Cosignature>>(); let h: number | null = null, f: number | null = null;
   return {
     async append(l, x) { const a = L.get(l) ?? []; a.push(x); L.set(l, a); return a.length - 1; },
     async leaves(l) { return [...(L.get(l) ?? [])]; },
@@ -75,6 +81,9 @@ export function memoryStore(): TideStore {
     async lock(k, sec) { const now = Date.now(); if ((K.get(k) ?? 0) > now) return false; K.set(k, now + sec * 1000); return true; },
     async addCheckpoint(cp) { const a = C.get(cp.lune_index) ?? []; a.push(cp); C.set(cp.lune_index, a); },
     async checkpoints(l) { return [...(C.get(l) ?? [])]; },
+    async addCosig(l, c) { const m = W.get(l) ?? new Map(); m.set(c.witness, c); W.set(l, m); },
+    async cosigs(l) { return [...(W.get(l)?.values() ?? [])]; },
+    async cosigsMany(ls) { return ls.map((l) => [...(W.get(l)?.values() ?? [])]); },
   };
 }
 
@@ -104,6 +113,9 @@ export function upstashStore(url: string, token: string): TideStore {
     async lock(k, sec) { const [ok] = await call([['SET', `tl:lock:${k}`, '1', 'NX', 'EX', sec]]); return ok === 'OK'; },
     async addCheckpoint(cp) { await call([['RPUSH', `tl:cp:${cp.lune_index}`, JSON.stringify(cp)]]); },
     async checkpoints(l) { const [a] = await call([['LRANGE', `tl:cp:${l}`, 0, -1]]); return ((a as string[]) ?? []).map((x) => JSON.parse(x) as Checkpoint); },
+    async addCosig(l, c) { await call([['HSET', `tl:wit:${l}`, c.witness, JSON.stringify(c)]]); },
+    async cosigs(l) { const [a] = await call([['HVALS', `tl:wit:${l}`]]); return ((a as string[]) ?? []).map((x) => JSON.parse(x) as Cosignature); },
+    async cosigsMany(ls) { if (!ls.length) return []; const out = await call(ls.map((l) => ['HVALS', `tl:wit:${l}`])); return out.map((a) => ((a as string[]) ?? []).map((x) => JSON.parse(x) as Cosignature)); },
   };
 }
 
