@@ -2302,6 +2302,25 @@
     "Your key is ready. It signs once the checks above pass.": "La tua chiave è pronta. Firma appena i controlli qui sopra passano.",
     "This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.": "Questo browser non può fare la guardia. Prova un Chrome, Edge, Firefox o Safari recente.",
     "Observers on the newest tide": "Osservatori della marea più recente",
-    "People keeping watch": "Persone che fanno la guardia"
+    "People keeping watch": "Persone che fanno la guardia",
+    "A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. It runs free on GitHub, or on any computer that stays on.": "Un testimone controlla che ogni nuova marea si colleghi all'ultima, poi la cofirma. Quando due l'hanno fatto, nemmeno Moon può riscrivere quella storia. Funziona gratis su GitHub o su qualsiasi computer che resta acceso.",
+    "Your witness key is made on your own computer, never on this website. Your witness only ever sees one fingerprint a day, never anyone's files or receipts.": "La tua chiave di testimone viene creata sul tuo computer, mai su questo sito. Il tuo testimone vede solo un'impronta al giorno, mai i file o le ricevute di nessuno.",
+    "01 · GET THE WITNESS PROGRAM": "01 · SCARICA IL PROGRAMMA DEL TESTIMONE",
+    "It's one file with no dependencies. You need Node.js 18 or newer. Check that its SHA-256 matches the one below before you run it.": "È un unico file senza dipendenze. Ti serve Node.js 18 o più recente. Prima di avviarlo, controlla che il suo SHA-256 corrisponda a quello qui sotto.",
+    "VIEW ON GITHUB": "VEDI SU GITHUB",
+    "02 · MAKE YOUR KEY ON YOUR COMPUTER": "02 · CREA LA TUA CHIAVE SUL TUO COMPUTER",
+    "It saves your key in a folder next to the program and prints your public details. Moon never sees your key and can't recover it, so keep that folder safe.": "Salva la tua chiave in una cartella accanto al programma e stampa i tuoi dati pubblici. Moon non vede mai la tua chiave e non può recuperarla, quindi custodisci bene quella cartella.",
+    "03 · RUN IT": "03 · AVVIALO",
+    "Leave it running on any computer that stays on. Or run it free on GitHub, which checks every 10 minutes even when your computer is off. The GitHub guide walks you through it.": "Lascialo in funzione su un computer che resta acceso. Oppure fallo girare gratis su GitHub, che controlla ogni 10 minuti anche quando il tuo computer è spento. La guida GitHub ti accompagna passo passo.",
+    "GITHUB GUIDE": "GUIDA GITHUB",
+    "04 · TELL MOON": "04 · AVVISA MOON",
+    "Email the public details that step 2 printed. Your witness is added to the public list, and its signatures count toward a final tide from then on.": "Invia per email i dati pubblici stampati al passo 2. Il tuo testimone viene aggiunto all'elenco pubblico e da allora le sue firme contano per una marea definitiva.",
+    "EMAIL MOON": "SCRIVI A MOON",
+    "When a new tide appears, your witness checks it and co-signs it, about once a day.": "Quando appare una nuova marea, il tuo testimone la controlla e la cofirma, circa una volta al giorno.",
+    "Its record is yours.": "Il suo registro è tuo.",
+    "Every co-signature is saved in your witness's folder, or committed to your repository on GitHub, a history Moon can't edit.": "Ogni cofirma viene salvata nella cartella del tuo testimone, o nel tuo repository su GitHub, una storia che Moon non può modificare.",
+    "your witness refuses to sign and writes ALERT.json. Please publish it and email moon369org@proton.me.": "il tuo testimone si rifiuta di firmare e scrive ALERT.json. Pubblicalo e scrivi a moon369org@proton.me.",
+    "Every witness is public.": "Ogni testimone è pubblico.",
+    "See them all on the Tideline": "Vedili tutti sulla Tideline"
   }
 };

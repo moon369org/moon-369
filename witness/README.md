@@ -13,10 +13,20 @@ A witness never sees receipts, files or anyone's data. It sees tide hashes, and 
 
 ## Run one on GitHub, free
 
-The quickest way: [moon369.org/witness](https://moon369.org/witness) makes your witness key in your browser and sets up a
-GitHub repository that runs the witness every 10 minutes, with nothing to install. The workflow it adds is
-[`github/moon-witness.yml`](github/moon-witness.yml); it downloads this program at a pinned commit and checks its
-SHA-256 before running it.
+GitHub can run your witness every 10 minutes, even when your computer is off. Your key is made on your
+own computer; it is never made or shown by any Moon website.
+
+1. Make your key: `node moon-witness.mjs init --name your-name` (see below). Email the public details it
+   prints to moon369org@proton.me.
+2. Create a new **public** GitHub repository.
+3. Add [`github/moon-witness.yml`](github/moon-witness.yml) to it as `.github/workflows/moon-witness.yml`,
+   and change `your-name` to the name you gave `init`. It downloads this program at a pinned commit and
+   checks its SHA-256 before running it.
+4. In the repository's **Settings → Secrets and variables → Actions**, add a secret named
+   `MOON_WITNESS_KEY` whose value is the whole content of `moon-witness-data/witness-key.pem`.
+   GitHub keeps it encrypted. Never commit that file.
+
+Each run commits the witness's record (`cosignatures.jsonl`, `state.json`) to `moon-witness-data/`.
 
 ## Run one on your own machine
 

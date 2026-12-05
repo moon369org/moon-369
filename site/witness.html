@@ -163,42 +163,33 @@ footer > div > div:first-child svg{width:64px!important}
 <div style="max-width: 1280px; margin: 0px auto; padding: 100px 32px 80px; display: flex; flex-direction: column; gap: 28px;">
 <div class="vf-eye">TIDELINE WITNESSES</div>
 <h1 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1;">BECOME A&nbsp;WITNESS</h1>
-<p class="vf-p">A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. This one runs on GitHub, free, with nothing to install, and takes about five&nbsp;minutes&nbsp;to&nbsp;set&nbsp;up.</p>
-<p class="vf-p" style="font-size: 15px; color: rgb(138, 139, 143);">You need a free GitHub account. Your witness only ever sees one fingerprint a day, never anyone's files&nbsp;or&nbsp;receipts.</p>
+<p class="vf-p">A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. It runs free on GitHub, or on any computer that&nbsp;stays&nbsp;on.</p>
+<p class="vf-p" style="font-size: 15px; color: rgb(138, 139, 143);">Your witness key is made on your own computer, never on this website. Your witness only ever sees one fingerprint a day, never anyone's files&nbsp;or&nbsp;receipts.</p>
 </div>
 </section>
 <section style="border-bottom: 1px solid rgb(28, 29, 32);">
 <div style="max-width: 1280px; margin: 0px auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 56px;">
 
-<div class="wt-step"><div class="vf-n">01 · MAKE YOUR WITNESS KEY</div>
-<p class="vf-p">Pick a short name for your witness. Your key is made in this browser and never sent&nbsp;to&nbsp;Moon.</p>
-<div class="wt-row"><input class="wt-in" data-wt-name="" placeholder="your-witness-name" autocomplete="off" spellcheck="true" aria-label="Witness name"><a class="wp-btn" href="#" data-wt-make="">MAKE MY KEY</a></div>
-<p class="wt-err" data-wt-err="" hidden=""></p>
-<div class="wt-out" data-wt-keyout="" hidden="">
-<div class="wt-kv"><span>PRIVATE KEY · KEEP SECRET</span><code data-wt-priv="" translate="yes"></code><a class="wt-copy" href="#" data-wt-copy="priv">COPY</a></div>
-<p class="wt-note">You'll paste this into GitHub in step 4. Save a copy somewhere safe: Moon can't recover&nbsp;it&nbsp;for&nbsp;you.</p>
-<div class="wt-kv"><span>PUBLIC KEY</span><code data-wt-pub="" translate="yes"></code><a class="wt-copy" href="#" data-wt-copy="pub">COPY</a></div>
-<div class="wt-kv"><span>KEY ID</span><code data-wt-kid="" translate="yes"></code></div>
-</div></div>
-
-<div class="wt-step"><div class="vf-n">02 · CREATE A GITHUB REPOSITORY</div>
-<p class="vf-p">Make a new public repository and tick <b>Add a README file</b>. Then type its name&nbsp;here.</p>
-<div class="wt-row"><a class="wp-btn ghost" href="https://github.com/new?name=moon-witness&amp;visibility=public" target="_blank" rel="noopener">NEW REPOSITORY</a><input class="wt-in" data-wt-repo="" placeholder="your-username/moon-witness" autocomplete="off" spellcheck="true" aria-label="Your repository"></div>
+<div class="wt-step"><div class="vf-n">01 · GET THE WITNESS PROGRAM</div>
+<p class="vf-p">It's one file with no dependencies. You need Node.js 18 or newer. Check that its SHA-256 matches the one below before you&nbsp;run&nbsp;it.</p>
+<div class="wt-row"><a class="wp-btn" href="https://github.com/moon369org/moon-369/blob/316e491b885b396603d89b9a3faf9f3de08722c3/witness/moon-witness.mjs" target="_blank" rel="noopener">VIEW ON GITHUB</a></div>
+<p class="vf-p" style="font-size: 15px; color: rgb(138, 139, 143);">SHA-256 <span class="wp-sha" translate="yes">5e0cacf79d5f00ed6ac64d56adc56812c7cefde9ce1cabaa823db8a32e89e122</span></p>
 </div>
 
-<div class="wt-step"><div class="vf-n">03 · ADD THE WITNESS</div>
-<p class="vf-p">This opens GitHub with the witness file already written. Click <b>Commit changes</b>. The program it runs is pinned and checked by its fingerprint, so it can't change under&nbsp;you.</p>
-<div class="wt-row"><a class="wp-btn off" href="#" data-wt-workflow="" target="_blank" rel="noopener" aria-disabled="true">ADD THE WITNESS FILE</a></div>
+<div class="wt-step"><div class="vf-n">02 · MAKE YOUR KEY ON YOUR COMPUTER</div>
+<pre class="vf-pre" translate="yes">node moon-witness.mjs init --name your-name</pre>
+<p class="vf-p">It saves your key in a folder next to the program and prints your public details. Moon never sees your key and can't recover it, so keep that&nbsp;folder&nbsp;safe.</p>
 </div>
 
-<div class="wt-step"><div class="vf-n">04 · ADD YOUR KEY AS A SECRET</div>
-<p class="vf-p">Name it <code class="wt-c">MOON_WITNESS_KEY</code> and paste your private key from step 1 as the value. GitHub keeps it encrypted, and only your witness&nbsp;can&nbsp;use&nbsp;it.</p>
-<div class="wt-row"><a class="wp-btn off" href="#" data-wt-secret="" target="_blank" rel="noopener" aria-disabled="true">ADD THE SECRET</a></div>
+<div class="wt-step"><div class="vf-n">03 · RUN IT</div>
+<pre class="vf-pre" translate="yes">node moon-witness.mjs run</pre>
+<p class="vf-p">Leave it running on any computer that stays on. Or run it free on GitHub, which checks every 10 minutes even when your computer is off. The GitHub guide walks you&nbsp;through&nbsp;it.</p>
+<div class="wt-row"><a class="wp-btn ghost" href="https://github.com/moon369org/moon-369/tree/main/witness#run-one-on-github-free" target="_blank" rel="noopener">GITHUB GUIDE</a></div>
 </div>
 
-<div class="wt-step"><div class="vf-n">05 · TELL MOON</div>
-<p class="vf-p">Send Moon your public key, and your witness is added to the public list. Your witness starts checking right away; its signatures count toward a final tide once&nbsp;it's&nbsp;listed.</p>
-<div class="wt-row"><a class="wp-btn off" href="#" data-wt-mail="" aria-disabled="true">EMAIL MY PUBLIC KEY</a></div>
+<div class="wt-step"><div class="vf-n">04 · TELL MOON</div>
+<p class="vf-p">Email the public details that step 2 printed. Your witness is added to the public list, and its signatures count toward a final tide from&nbsp;then&nbsp;on.</p>
+<div class="wt-row"><a class="wp-btn ghost" href="mailto:moon369org@proton.me?subject=New%20Moon%20witness">EMAIL MOON</a></div>
 </div>
 
 </div>
@@ -207,10 +198,10 @@ footer > div > div:first-child svg{width:64px!important}
 <div style="max-width: 1280px; margin: 0px auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 28px;">
 <h2 class="vf-h2">AFTER THAT</h2>
 <ul class="vf-list">
-<li class="vf-li"><b>It runs by itself.</b> Every 10 minutes GitHub runs your witness. When a new tide appears, it checks it and co-signs it, about once&nbsp;a&nbsp;day.</li>
-<li class="vf-li"><b>Its record is public.</b> Every co-signature is committed to your repository, a history Moon can't&nbsp;edit.</li>
-<li class="vf-li"><b>If Moon ever breaks the chain,</b> your witness refuses to sign, the run fails, and GitHub emails you. Please publish what it found and email&nbsp;moon369org@proton.me.</li>
-<li class="vf-li"><b>Prefer your own machine?</b> The same witness runs anywhere with Node.js. See <a href="https://github.com/moon369org/moon-369/tree/main/witness" target="_blank" rel="noopener">the witness on GitHub</a> and <a href="/tideline#witnesses">the Tideline</a>.</li>
+<li class="vf-li"><b>It runs by itself.</b> When a new tide appears, your witness checks it and co-signs it, about once&nbsp;a&nbsp;day.</li>
+<li class="vf-li"><b>Its record is yours.</b> Every co-signature is saved in your witness's folder, or committed to your repository on GitHub, a history Moon can't&nbsp;edit.</li>
+<li class="vf-li"><b>If Moon ever breaks the chain,</b> your witness refuses to sign and writes ALERT.json. Please publish it and email&nbsp;moon369org@proton.me.</li>
+<li class="vf-li"><b>Every witness is public.</b> <a href="/tideline#witnesses">See them all on the Tideline</a>.</li>
 </ul>
 </div>
 </section>
@@ -255,42 +246,33 @@ footer > div > div:first-child svg{width:64px!important}
 <div style="max-width: 1280px; margin: 0 auto; padding: 100px 32px 80px; display: flex; flex-direction: column; gap: 28px">
 <div class="vf-eye">TIDELINE WITNESSES</div>
 <h1 style="margin: 0; font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1">BECOME A&nbsp;WITNESS</h1>
-<p class="vf-p">A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. This one runs on GitHub, free, with nothing to install, and takes about five&nbsp;minutes&nbsp;to&nbsp;set&nbsp;up.</p>
-<p class="vf-p" style="font-size:15px;color:#8A8B8F">You need a free GitHub account. Your witness only ever sees one fingerprint a day, never anyone's files&nbsp;or&nbsp;receipts.</p>
+<p class="vf-p">A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. It runs free on GitHub, or on any computer that&nbsp;stays&nbsp;on.</p>
+<p class="vf-p" style="font-size:15px;color:#8A8B8F">Your witness key is made on your own computer, never on this website. Your witness only ever sees one fingerprint a day, never anyone's files&nbsp;or&nbsp;receipts.</p>
 </div>
 </section>
 <section style="border-bottom: 1px solid #1C1D20">
 <div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 56px">
 
-<div class="wt-step"><div class="vf-n">01 · MAKE YOUR WITNESS KEY</div>
-<p class="vf-p">Pick a short name for your witness. Your key is made in this browser and never sent&nbsp;to&nbsp;Moon.</p>
-<div class="wt-row"><input class="wt-in" data-wt-name placeholder="your-witness-name" autocomplete="off" spellcheck="false" aria-label="Witness name"><a class="wp-btn" href="#" data-wt-make>MAKE MY KEY</a></div>
-<p class="wt-err" data-wt-err hidden></p>
-<div class="wt-out" data-wt-keyout hidden>
-<div class="wt-kv"><span>PRIVATE KEY · KEEP SECRET</span><code data-wt-priv translate="no"></code><a class="wt-copy" href="#" data-wt-copy="priv">COPY</a></div>
-<p class="wt-note">You'll paste this into GitHub in step 4. Save a copy somewhere safe: Moon can't recover&nbsp;it&nbsp;for&nbsp;you.</p>
-<div class="wt-kv"><span>PUBLIC KEY</span><code data-wt-pub translate="no"></code><a class="wt-copy" href="#" data-wt-copy="pub">COPY</a></div>
-<div class="wt-kv"><span>KEY ID</span><code data-wt-kid translate="no"></code></div>
-</div></div>
-
-<div class="wt-step"><div class="vf-n">02 · CREATE A GITHUB REPOSITORY</div>
-<p class="vf-p">Make a new public repository and tick <b>Add a README file</b>. Then type its name&nbsp;here.</p>
-<div class="wt-row"><a class="wp-btn ghost" href="https://github.com/new?name=moon-witness&amp;visibility=public" target="_blank" rel="noopener">NEW REPOSITORY</a><input class="wt-in" data-wt-repo placeholder="your-username/moon-witness" autocomplete="off" spellcheck="false" aria-label="Your repository"></div>
+<div class="wt-step"><div class="vf-n">01 · GET THE WITNESS PROGRAM</div>
+<p class="vf-p">It's one file with no dependencies. You need Node.js 18 or newer. Check that its SHA-256 matches the one below before you&nbsp;run&nbsp;it.</p>
+<div class="wt-row"><a class="wp-btn" href="https://github.com/moon369org/moon-369/blob/316e491b885b396603d89b9a3faf9f3de08722c3/witness/moon-witness.mjs" target="_blank" rel="noopener">VIEW ON GITHUB</a></div>
+<p class="vf-p" style="font-size:15px;color:#8A8B8F">SHA-256 <span class="wp-sha" translate="no">5e0cacf79d5f00ed6ac64d56adc56812c7cefde9ce1cabaa823db8a32e89e122</span></p>
 </div>
 
-<div class="wt-step"><div class="vf-n">03 · ADD THE WITNESS</div>
-<p class="vf-p">This opens GitHub with the witness file already written. Click <b>Commit changes</b>. The program it runs is pinned and checked by its fingerprint, so it can't change under&nbsp;you.</p>
-<div class="wt-row"><a class="wp-btn off" href="#" data-wt-workflow target="_blank" rel="noopener" aria-disabled="true">ADD THE WITNESS FILE</a></div>
+<div class="wt-step"><div class="vf-n">02 · MAKE YOUR KEY ON YOUR COMPUTER</div>
+<pre class="vf-pre" translate="no">node moon-witness.mjs init --name your-name</pre>
+<p class="vf-p">It saves your key in a folder next to the program and prints your public details. Moon never sees your key and can't recover it, so keep that&nbsp;folder&nbsp;safe.</p>
 </div>
 
-<div class="wt-step"><div class="vf-n">04 · ADD YOUR KEY AS A SECRET</div>
-<p class="vf-p">Name it <code class="wt-c">MOON_WITNESS_KEY</code> and paste your private key from step 1 as the value. GitHub keeps it encrypted, and only your witness&nbsp;can&nbsp;use&nbsp;it.</p>
-<div class="wt-row"><a class="wp-btn off" href="#" data-wt-secret target="_blank" rel="noopener" aria-disabled="true">ADD THE SECRET</a></div>
+<div class="wt-step"><div class="vf-n">03 · RUN IT</div>
+<pre class="vf-pre" translate="no">node moon-witness.mjs run</pre>
+<p class="vf-p">Leave it running on any computer that stays on. Or run it free on GitHub, which checks every 10 minutes even when your computer is off. The GitHub guide walks you&nbsp;through&nbsp;it.</p>
+<div class="wt-row"><a class="wp-btn ghost" href="https://github.com/moon369org/moon-369/tree/main/witness#run-one-on-github-free" target="_blank" rel="noopener">GITHUB GUIDE</a></div>
 </div>
 
-<div class="wt-step"><div class="vf-n">05 · TELL MOON</div>
-<p class="vf-p">Send Moon your public key, and your witness is added to the public list. Your witness starts checking right away; its signatures count toward a final tide once&nbsp;it's&nbsp;listed.</p>
-<div class="wt-row"><a class="wp-btn off" href="#" data-wt-mail aria-disabled="true">EMAIL MY PUBLIC KEY</a></div>
+<div class="wt-step"><div class="vf-n">04 · TELL MOON</div>
+<p class="vf-p">Email the public details that step 2 printed. Your witness is added to the public list, and its signatures count toward a final tide from&nbsp;then&nbsp;on.</p>
+<div class="wt-row"><a class="wp-btn ghost" href="mailto:moon369org@proton.me?subject=New%20Moon%20witness">EMAIL MOON</a></div>
 </div>
 
 </div>
@@ -299,10 +281,10 @@ footer > div > div:first-child svg{width:64px!important}
 <div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 28px">
 <h2 class="vf-h2">AFTER THAT</h2>
 <ul class="vf-list">
-<li class="vf-li"><b>It runs by itself.</b> Every 10 minutes GitHub runs your witness. When a new tide appears, it checks it and co-signs it, about once&nbsp;a&nbsp;day.</li>
-<li class="vf-li"><b>Its record is public.</b> Every co-signature is committed to your repository, a history Moon can't&nbsp;edit.</li>
-<li class="vf-li"><b>If Moon ever breaks the chain,</b> your witness refuses to sign, the run fails, and GitHub emails you. Please publish what it found and email&nbsp;moon369org@proton.me.</li>
-<li class="vf-li"><b>Prefer your own machine?</b> The same witness runs anywhere with Node.js. See <a href="https://github.com/moon369org/moon-369/tree/main/witness" target="_blank" rel="noopener">the witness on GitHub</a> and <a href="/tideline#witnesses">the Tideline</a>.</li>
+<li class="vf-li"><b>It runs by itself.</b> When a new tide appears, your witness checks it and co-signs it, about once&nbsp;a&nbsp;day.</li>
+<li class="vf-li"><b>Its record is yours.</b> Every co-signature is saved in your witness's folder, or committed to your repository on GitHub, a history Moon can't&nbsp;edit.</li>
+<li class="vf-li"><b>If Moon ever breaks the chain,</b> your witness refuses to sign and writes ALERT.json. Please publish it and email&nbsp;moon369org@proton.me.</li>
+<li class="vf-li"><b>Every witness is public.</b> <a href="/tideline#witnesses">See them all on the Tideline</a>.</li>
 </ul>
 </div>
 </section>
@@ -321,7 +303,6 @@ class Component extends DCLogic {
   renderVals() { return {}; }
 }
 </script>
-<script src="js/witness.js" defer></script>
 <script src="js/footglow.js" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# A Moon Tideline witness that runs on GitHub, free. Set up at https://moon369.org/witness
+# A Moon Tideline witness that runs on GitHub, free. Guide: https://github.com/moon369org/moon-369/tree/main/witness
 # Every 10 minutes it checks Moon's newest tide, co-signs it if it chains onto the last one it signed,
 # and commits its record to this repository. If Moon ever breaks the chain, this workflow fails and
 # GitHub emails you. Needs one secret: MOON_WITNESS_KEY.
@@ -17,12 +17,12 @@ jobs:
         with: { node-version: 22 }
       - name: Get the witness program (pinned, checked by its fingerprint)
         run: |
-          curl -fsSL https://raw.githubusercontent.com/moon369org/moon-369/{{COMMIT}}/witness/moon-witness.mjs -o /tmp/moon-witness.mjs
-          echo "{{SHA256}}  /tmp/moon-witness.mjs" | sha256sum -c -
+          curl -fsSL https://raw.githubusercontent.com/moon369org/moon-369/316e491b885b396603d89b9a3faf9f3de08722c3/witness/moon-witness.mjs -o /tmp/moon-witness.mjs
+          echo "5e0cacf79d5f00ed6ac64d56adc56812c7cefde9ce1cabaa823db8a32e89e122  /tmp/moon-witness.mjs" | sha256sum -c -
       - name: Check and co-sign
         run: node /tmp/moon-witness.mjs once --dir moon-witness-data
         env:
-          MOON_WITNESS_NAME: {{NAME}}
+          MOON_WITNESS_NAME: your-name   # the name you gave init
           MOON_WITNESS_KEY: ${{ secrets.MOON_WITNESS_KEY }}
       - name: Save this witness's record
         if: always()

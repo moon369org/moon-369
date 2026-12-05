@@ -2300,6 +2300,25 @@
     "Your key is ready. It signs once the checks above pass.": "Je sleutel is klaar. Hij ondertekent zodra de controles hierboven slagen.",
     "This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.": "Deze browser kan geen wacht houden. Probeer een recente Chrome, Edge, Firefox of Safari.",
     "Observers on the newest tide": "Waarnemers van het nieuwste getij",
-    "People keeping watch": "Mensen die de wacht houden"
+    "People keeping watch": "Mensen die de wacht houden",
+    "A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. It runs free on GitHub, or on any computer that stays on.": "Een getuige controleert of elk nieuw getij aansluit op het vorige en ondertekent het dan mee. Zodra twee dat hebben gedaan, kan zelfs Moon die geschiedenis niet herschrijven. Hij draait gratis op GitHub, of op elke computer die aan blijft.",
+    "Your witness key is made on your own computer, never on this website. Your witness only ever sees one fingerprint a day, never anyone's files or receipts.": "Je getuigensleutel wordt op je eigen computer gemaakt, nooit op deze website. Je getuige ziet maar één vingerafdruk per dag, nooit iemands bestanden of bewijzen.",
+    "01 · GET THE WITNESS PROGRAM": "01 · HAAL HET GETUIGENPROGRAMMA",
+    "It's one file with no dependencies. You need Node.js 18 or newer. Check that its SHA-256 matches the one below before you run it.": "Het is één bestand zonder afhankelijkheden. Je hebt Node.js 18 of nieuwer nodig. Controleer voor je het start of de SHA-256 overeenkomt met die hieronder.",
+    "VIEW ON GITHUB": "BEKIJK OP GITHUB",
+    "02 · MAKE YOUR KEY ON YOUR COMPUTER": "02 · MAAK JE SLEUTEL OP JE COMPUTER",
+    "It saves your key in a folder next to the program and prints your public details. Moon never sees your key and can't recover it, so keep that folder safe.": "Het bewaart je sleutel in een map naast het programma en toont je openbare gegevens. Moon ziet je sleutel nooit en kan hem niet herstellen, dus bewaar die map goed.",
+    "03 · RUN IT": "03 · START HEM",
+    "Leave it running on any computer that stays on. Or run it free on GitHub, which checks every 10 minutes even when your computer is off. The GitHub guide walks you through it.": "Laat hem draaien op een computer die aan blijft. Of laat hem gratis op GitHub draaien, dat elke 10 minuten controleert, ook als je computer uit staat. De GitHub-handleiding helpt je op weg.",
+    "GITHUB GUIDE": "GITHUB-HANDLEIDING",
+    "04 · TELL MOON": "04 · LAAT HET MOON WETEN",
+    "Email the public details that step 2 printed. Your witness is added to the public list, and its signatures count toward a final tide from then on.": "Mail de openbare gegevens die stap 2 toonde. Je getuige komt op de openbare lijst, en vanaf dan tellen zijn handtekeningen mee voor een definitief getij.",
+    "EMAIL MOON": "MAIL MOON",
+    "When a new tide appears, your witness checks it and co-signs it, about once a day.": "Als er een nieuw getij verschijnt, controleert je getuige het en ondertekent het mee, ongeveer één keer per dag.",
+    "Its record is yours.": "Zijn administratie is van jou.",
+    "Every co-signature is saved in your witness's folder, or committed to your repository on GitHub, a history Moon can't edit.": "Elke medeondertekening wordt opgeslagen in de map van je getuige, of in je repository op GitHub, een geschiedenis die Moon niet kan bewerken.",
+    "your witness refuses to sign and writes ALERT.json. Please publish it and email moon369org@proton.me.": "weigert je getuige te tekenen en schrijft hij ALERT.json. Publiceer het en mail moon369org@proton.me.",
+    "Every witness is public.": "Elke getuige is openbaar.",
+    "See them all on the Tideline": "Bekijk ze allemaal op de Tideline"
   }
 };

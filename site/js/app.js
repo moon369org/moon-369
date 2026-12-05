@@ -561,7 +561,7 @@
       remember('moonMoments', it, function (x) { return x.url === url; }); buzz();
       try { localStorage.setItem('moonNewStar', String(it.ms)); } catch (e) {}   // its star is born when the sky is next seen
       // A new moment opens straight in its own page.
-      location.href = url.replace(/^https:\/\/moon369\.org/, '');
+      if (/^https:\/\/moon369\.org\//.test(url)) location.href = url.replace(/^https:\/\/moon369\.org/, '');   // only ever our own pages
       return;
     }
     made = { url: url, name: name, mark: text(moon(cur.ms + 1)), photo: it.sha ? cur.photo : null };
