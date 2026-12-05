@@ -1,0 +1,5 @@
+Contact: mailto:moon369org@proton.me
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://moon369.org/.well-known/security.txt
+Policy: https://moon369.org/trust
