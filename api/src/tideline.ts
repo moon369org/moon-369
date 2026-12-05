@@ -62,10 +62,18 @@ export interface TideStore {
   cosigs(lune: number): Promise<Cosignature[]>;
   /** Co-signatures for many tides in one round trip. */
   cosigsMany(lunes: number[]): Promise<Cosignature[][]>;
+  /** An observer checked a sealed tide. 'capped' when one network has already sent `cap` observers for this tide. */
+  addObserver(lune: number, keyId: string, netTag: string, cap: number): Promise<'new' | 'dup' | 'capped'>;
+  /** How many distinct observers checked each tide. */
+  observerCounts(lunes: number[]): Promise<number[]>;
+  /** Every observer and how many tides each has checked. */
+  observerTally(): Promise<Record<string, number>>;
+  /** How many tides one observer has checked. */
+  observerChecked(keyId: string): Promise<number>;
 }
 
 export function memoryStore(): TideStore {
-  const L = new Map<number, string[]>(), T = new Map<number, Tide>(), O = new Map<number, Buffer>(), K = new Map<string, number>(), C = new Map<number, Checkpoint[]>(), W = new Map<number, Map<string, Cosignature>>(); let h: number | null = null, f: number | null = null;
+  const L = new Map<number, string[]>(), T = new Map<number, Tide>(), O = new Map<number, Buffer>(), K = new Map<string, number>(), C = new Map<number, Checkpoint[]>(), W = new Map<number, Map<string, Cosignature>>(), OB = new Map<number, Set<string>>(), ON = new Map<number, Map<string, number>>(), OT: Record<string, number> = {}; let h: number | null = null, f: number | null = null;
   return {
     async append(l, x) { const a = L.get(l) ?? []; a.push(x); L.set(l, a); return a.length - 1; },
     async leaves(l) { return [...(L.get(l) ?? [])]; },
@@ -84,6 +92,17 @@ export function memoryStore(): TideStore {
     async addCosig(l, c) { const m = W.get(l) ?? new Map(); m.set(c.witness, c); W.set(l, m); },
     async cosigs(l) { return [...(W.get(l)?.values() ?? [])]; },
     async cosigsMany(ls) { return ls.map((l) => [...(W.get(l)?.values() ?? [])]); },
+    async addObserver(l, k, net, cap) {
+      const nm = ON.get(l) ?? new Map<string, number>(); ON.set(l, nm);
+      const n = (nm.get(net) ?? 0) + 1; nm.set(net, n);
+      if (n > cap) return 'capped';
+      const s = OB.get(l) ?? new Set<string>(); OB.set(l, s);
+      if (s.has(k)) return 'dup';
+      s.add(k); OT[k] = (OT[k] ?? 0) + 1; return 'new';
+    },
+    async observerCounts(ls) { return ls.map((l) => OB.get(l)?.size ?? 0); },
+    async observerTally() { return { ...OT }; },
+    async observerChecked(k) { return OT[k] ?? 0; },
   };
 }
 
@@ -116,6 +135,21 @@ export function upstashStore(url: string, token: string): TideStore {
     async addCosig(l, c) { await call([['HSET', `tl:wit:${l}`, c.witness, JSON.stringify(c)]]); },
     async cosigs(l) { const [a] = await call([['HVALS', `tl:wit:${l}`]]); return ((a as string[]) ?? []).map((x) => JSON.parse(x) as Cosignature); },
     async cosigsMany(ls) { if (!ls.length) return []; const out = await call(ls.map((l) => ['HVALS', `tl:wit:${l}`])); return out.map((a) => ((a as string[]) ?? []).map((x) => JSON.parse(x) as Cosignature)); },
+    async addObserver(l, k, net, cap) {
+      const [n] = await call([['HINCRBY', `tl:obsnet:${l}`, net, 1], ['EXPIRE', `tl:obsnet:${l}`, 86_400 * 60]]);
+      if (Number(n) > cap) return 'capped';
+      const [added] = await call([['HSETNX', `tl:obs:${l}`, k, Math.floor(Date.now() / 1000)]]);
+      if (Number(added) !== 1) return 'dup';
+      await call([['HINCRBY', 'tl:obsn', k, 1]]);
+      return 'new';
+    },
+    async observerCounts(ls) { if (!ls.length) return []; return (await call(ls.map((l) => ['HLEN', `tl:obs:${l}`]))).map((x) => Number(x) || 0); },
+    async observerTally() {
+      const [a] = await call([['HGETALL', 'tl:obsn']]); const arr = (a as string[]) ?? [], out: Record<string, number> = {};
+      for (let i = 0; i + 1 < arr.length; i += 2) out[arr[i]] = Number(arr[i + 1]) || 0;
+      return out;
+    },
+    async observerChecked(k) { const [v] = await call([['HGET', 'tl:obsn', k]]); return Number(v) || 0; },
   };
 }
 

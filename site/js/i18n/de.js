@@ -2278,6 +2278,22 @@
     "Counts only. Nothing about anyone's files is public.": "Nur Zahlen. Nichts über die Dateien anderer ist öffentlich.",
     "Recomputing every Merkle root and the post-quantum signatures takes the full audit: npx moon369 audit": "Jede Merkle-Wurzel und die Post-Quanten-Signaturen neu zu berechnen braucht das volle Audit: npx moon369 audit",
     "No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror": "Noch keine Zeugen. Bis es welche gibt, behalte deine eigene Kopie: npx moon369 audit --mirror",
-    "Integrity": "Integrität"
+    "Integrity": "Integrität",
+    "OBSERVERS": "BEOBACHTER",
+    "KEEP WATCH": "WACHE HALTEN",
+    "Turn this on once. Your browser makes its own key, and each time you open this page after the checks pass, it signs every new tide it checked. Nothing else to do, and nothing about you is sent beyond that key.": "Schalte es einmal ein. Dein Browser erzeugt seinen eigenen Schlüssel, und jedes Mal, wenn du diese Seite öffnest und die Prüfungen bestanden sind, signiert er jede neue Tide, die er geprüft hat. Sonst ist nichts zu tun, und außer diesem Schlüssel wird nichts über dich gesendet.",
+    "Observers don't make a tide final, since anyone can make a key. They show how many people are watching, and Moon invites new witnesses from the most active observers.": "Beobachter machen eine Tide nicht endgültig, denn jeder kann einen Schlüssel erzeugen. Sie zeigen, wie viele Menschen zusehen, und Moon lädt neue Zeugen aus den aktivsten Beobachtern ein.",
+    "You are not keeping watch yet.": "Du hältst noch keine Wache.",
+    "You are keeping watch": "Du hältst Wache",
+    "Your observer key": "Dein Beobachter-Schlüssel",
+    "Tides you have checked": "Von dir geprüfte Tiden",
+    "STOP KEEPING WATCH": "WACHE BEENDEN",
+    "Signed tide {lune}.": "Tide {lune} signiert.",
+    "Up to date. Every sealed tide is checked.": "Aktuell. Jede versiegelte Tide ist geprüft.",
+    "Could not reach Moon. It will try again next visit.": "Moon war nicht erreichbar. Beim nächsten Besuch wird es erneut versucht.",
+    "Your key is ready. It signs once the checks above pass.": "Dein Schlüssel ist bereit. Er signiert, sobald die Prüfungen oben bestanden sind.",
+    "This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.": "Dieser Browser kann keine Wache halten. Versuch ein aktuelles Chrome, Edge, Firefox oder Safari.",
+    "Observers on the newest tide": "Beobachter der neuesten Tide",
+    "People keeping watch": "Menschen, die Wache halten"
   }
 };

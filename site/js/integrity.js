@@ -18,6 +18,71 @@
     var k = keyCache[pub] || (keyCache[pub] = crypto.subtle.importKey('raw', b64u(pub), { name: 'Ed25519' }, false, ['verify']));
     return k.then(function (key) { return crypto.subtle.verify({ name: 'Ed25519' }, key, b64u(sig), bytes); }).catch(function () { return false; });
   }
+  // ---------- Keep watch: an observer key kept in this browser (IndexedDB, private key not exportable) ----------
+  var canWatch = !!(window.indexedDB && window.crypto && crypto.subtle);
+  var WK = { state: 'loading', rec: null, msg: '' };   // state: loading | off | on | busy | none
+  var b64uEnc = function (buf) { var b = '', u = new Uint8Array(buf); for (var i = 0; i < u.length; i++) b += String.fromCharCode(u[i]); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  function idb(mode, fn) {
+    return new Promise(function (res, rej) {
+      var o = indexedDB.open('moon-observer', 1);
+      o.onupgradeneeded = function () { o.result.createObjectStore('k'); };
+      o.onerror = function () { rej(o.error); };
+      o.onsuccess = function () { var tx = o.result.transaction('k', mode), st = tx.objectStore('k'), r = fn(st); tx.oncomplete = function () { res(r && 'result' in r ? r.result : undefined); o.result.close(); }; tx.onerror = function () { rej(tx.error); }; };
+    });
+  }
+  var loadRec = function () { return idb('readonly', function (st) { return st.get('key'); }); };
+  var saveRec = function (rec) { return idb('readwrite', function (st) { st.put(rec, 'key'); }); };
+  var dropRec = function () { return idb('readwrite', function (st) { st.delete('key'); }); };
+  function makeRec() {
+    return crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']).then(function (kp) {
+      return crypto.subtle.exportKey('raw', kp.publicKey).then(function (raw) {
+        return sha(raw).then(function (h) { return { priv: kp.privateKey, pub: b64uEnc(raw), key_id: h.slice(0, 16), last: null, checked: 0 }; });
+      });
+    });
+  }
+  var obsBytes = function (key_id, t, time) { return enc.encode(['moon-observer/1', 'key:' + key_id, 'lune:' + t.lune, 'index:' + t.lune_index, 'tide:' + t.hash, 'time:' + time].join('\n')); };
+  var lastTides = null;   // tides that passed every check on this visit
+  function observe() {
+    var rec = WK.rec; if (!rec || !lastTides || !lastTides.length || WK.state === 'busy') return Promise.resolve();
+    var todo = rec.last == null ? lastTides.slice(-1) : lastTides.filter(function (t) { return t.lune_index > rec.last; });
+    if (!todo.length) { WK.msg = 'Up to date. Every sealed tide is checked.'; paint(); return Promise.resolve(); }
+    WK.state = 'busy'; paint();
+    return todo.reduce(function (p, t) {
+      return p.then(function () {
+        var time = Math.floor(Date.now() / 1000);
+        return crypto.subtle.sign({ name: 'Ed25519' }, rec.priv, obsBytes(rec.key_id, t, time)).then(function (sig) {
+          return fetch(API + '/v1/observe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ public_key: rec.pub, lune: t.lune, tide: t.hash, time: time, signature: b64uEnc(sig) }) });
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j) return;
+          rec.last = Math.max(rec.last == null ? -1 : rec.last, t.lune_index);
+          if (j.you) rec.checked = j.you.tides_checked;
+          if (t === lastTides[lastTides.length - 1] && R.watchers) R.watchers.newest = j.observers;
+          WK.msg = T('Signed tide {lune}.', { lune: t.lune });
+        });
+      });
+    }, Promise.resolve()).then(function () { return saveRec(rec); }).catch(function () { WK.msg = 'Could not reach Moon. It will try again next visit.'; })
+      .then(function () { WK.state = 'on'; witnessCard(); paint(); });
+  }
+  function watchBox() {
+    var el = $('[data-ig-watch]'); if (!el) return;
+    var html;
+    if (WK.state === 'loading' || !WK.rec && WK.state === 'busy') html = '<div class="ig-st">' + SPIN + '</div>';
+    else if (WK.state === 'none') html = '<p class="ig-note">' + esc(T('This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.')) + '</p>';
+    else if (WK.state === 'off') html = '<div class="ig-st"><span class="ig-off" aria-hidden="true">·</span></div><p class="ig-note">' + esc(T('You are not keeping watch yet.')) + '</p><button class="ig-wbtn" type="button" data-ig-watch-on>' + esc(T('KEEP WATCH')) + '</button>';
+    else html = '<div class="ig-st">' + (WK.state === 'busy' ? SPIN : '<span class="ig-ok" aria-hidden="true">✓</span>') + '</div>' +
+      '<div><div class="ig-r"><span>' + esc(T('You are keeping watch')) + '</span><b class="y">' + esc(T('Yes')) + '</b></div>' +
+      '<div class="ig-r"><span>' + esc(T('Your observer key')) + '</span><b translate="no">' + esc(WK.rec.key_id) + '</b></div>' +
+      '<div class="ig-r"><span>' + esc(T('Tides you have checked')) + '</span><b>' + esc(String(WK.rec.checked || 0)) + '</b></div></div>' +
+      (WK.msg ? '<p class="ig-note">' + esc(T(WK.msg)) + '</p>' : '') +
+      '<button class="ig-wstop" type="button" data-ig-watch-off>' + esc(T('STOP KEEPING WATCH')) + '</button>';
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+  }
+  function initWatch() {
+    if (!canWatch) { WK.state = 'none'; paint(); return; }
+    loadRec().then(function (rec) { WK.rec = rec || null; WK.state = rec ? 'on' : 'off'; paint(); if (rec) observe(); })
+      .catch(function () { WK.state = 'none'; paint(); });
+  }
+
   function getJ(p) { return fetch(API + p, { headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); }
   var tideBytes = function (t) { return enc.encode(['tideline/1', 'lune:' + t.lune, 'index:' + t.lune_index, 'size:' + t.size, 'root:' + t.root, 'prev:' + (t.prev == null ? 'none' : t.prev), 'ends:' + t.ends_unix_ns, 'sealed:' + t.sealed_unix_ns].join('\n')); };
   var endorseBytes = function (e) { return enc.encode(['moon-key-endorsement/1', 'unix_ns:' + e.unix_ns].concat(e.keys.map(function (k) { return 'key:' + k.alg + ':' + k.key_id + ':' + k.public_key; }), ['by:' + e.by.key_id, e.by.pq.alg.toLowerCase() + ':' + e.by.pq.key_id]).join('\n')); };
@@ -43,7 +108,22 @@
       (R.when ? '<span class="ig-when">' + esc(T('Checked {t}', { t: R.when })) + '</span>' : '');
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
   }
-  function paint() { ['keys', 'chain', 'witnesses', 'activity'].forEach(card); verdict(); }
+  function paint() { ['keys', 'chain', 'witnesses', 'activity'].forEach(card); verdict(); watchBox(); }
+
+  function witnessCard() {
+    if (!R.wit) return;
+    var w = R.wit.w, tides = R.wit.tides, last = R.wit.last, ob = R.watchers || {};
+    var finals = tides.filter(function (t) { return t.witnesses && t.witnesses.final; }).length;
+    var n = (w.witnesses || []).length;
+    R.witnesses = { state: n >= w.quorum ? 'ok' : 'off', rows: [
+      ['Registered witnesses', String(n), n >= w.quorum ? true : undefined],
+      ['Needed for a final tide', String(w.quorum)],
+      ['Final tides', String(finals)],
+      ['Newest tide', last && last.witnesses ? (last.witnesses.final ? T('Final') : last.witnesses.count + ' / ' + last.witnesses.quorum) : '–'],
+      ['Observers on the newest tide', ob.newest == null ? '–' : Number(ob.newest).toLocaleString()],
+      ['People keeping watch', ob.total == null ? '–' : Number(ob.total).toLocaleString()]
+    ], note: n ? '' : 'No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror' };
+  }
 
   function run() {
     R = {}; paint();
@@ -110,22 +190,18 @@
             ['Newest tide', last ? last.lune + ' · ' + short(last.hash) : '–', true, true]
           ], note: bad.length ? bad.slice(0, 3).join(' · ') : 'Recomputing every Merkle root and the post-quantum signatures takes the full audit: npx moon369 audit' };
           paint();
+          lastTides = !bad.length && complete ? tides : null;
+          if (WK.state === 'on') observe();
           return tides;
         });
       });
     }).then(function (tides) {
-      // 3. Witnesses.
-      return getJ('/v1/witnesses').then(function (w) {
-        var finals = (tides || []).filter(function (t) { return t.witnesses && t.witnesses.final; }).length;
-        var last = tides && tides.length ? tides[tides.length - 1] : null;
-        var n = (w.witnesses || []).length;
-        R.witnesses = { state: n >= w.quorum ? 'ok' : 'off', rows: [
-          ['Registered witnesses', String(n), n >= w.quorum ? true : undefined],
-          ['Needed for a final tide', String(w.quorum)],
-          ['Final tides', String(finals)],
-          ['Newest tide', last && last.witnesses ? (last.witnesses.final ? T('Final') : last.witnesses.count + ' / ' + last.witnesses.quorum) : '–']
-        ], note: n ? '' : 'No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror' };
-        paint();
+      // 3. Witnesses, and the observers keeping watch.
+      return Promise.all([getJ('/v1/witnesses'), getJ('/v1/observers').catch(function () { return null; })]).then(function (a) {
+        var w = a[0], o = a[1], last = tides && tides.length ? tides[tides.length - 1] : null;
+        R.wit = { w: w, tides: tides || [], last: last };
+        R.watchers = { total: o ? o.total : null, newest: last && typeof last.observers === 'number' ? last.observers : (o ? o.latest_tide_observers : null) };
+        witnessCard(); paint();
       });
     }).catch(function () { if (!R.chain || R.chain.state === 'wait') R.chain = { state: 'bad', rows: [['Proofchain', T('Could not be fetched'), false]] }; if (!R.witnesses) R.witnesses = { state: 'off', rows: [] }; paint(); });
 
@@ -143,8 +219,22 @@
     R.when = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   }
 
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ig-again]'); if (b) { e.preventDefault(); run(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('[data-ig-again]')) { e.preventDefault(); run(); return; }
+    if (t.closest('[data-ig-watch-on]') && WK.state === 'off') {
+      WK.state = 'busy'; paint();
+      makeRec().then(function (rec) { return saveRec(rec).then(function () { WK.rec = rec; WK.state = 'on'; WK.msg = lastTides ? '' : 'Your key is ready. It signs once the checks above pass.'; paint(); observe(); }); })
+        .catch(function () { WK.state = 'none'; paint(); });
+      return;
+    }
+    if (t.closest('[data-ig-watch-off]') && WK.rec) {
+      dropRec().then(function () { WK.rec = null; WK.state = 'off'; WK.msg = ''; paint(); });
+    }
+  });
   // Re-paint when the page re-renders (language switch, live render).
   new MutationObserver(function () { paint(); }).observe(document.body, { childList: true, subtree: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  // The prerendered snapshot keeps its spinners; only a real visit checks.
+  var start = function () { if (window.__moonPrerender) return; run(); initWatch(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

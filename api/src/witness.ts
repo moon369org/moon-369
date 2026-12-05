@@ -78,3 +78,38 @@ export function checkSubmission(tide: Tide | null, body: Record<string, unknown>
   if (!cosignatureOk(tide, cosig, set)) return { error: 'The signature does not check out with this witness\'s key', status: 403 };
   return { cosig };
 }
+
+/**
+ * Observers: anyone whose browser checks a tide and signs that it did. They are public evidence of how
+ * many people are watching, never part of the quorum, because anyone can make as many observer keys as
+ * they like. Co-signed bytes (UTF-8, one field per line):
+ *   moon-observer/1
+ *   key:<observer key_id>
+ *   lune:<YEAR.MM.DD>
+ *   index:<lune_index>
+ *   tide:<tide hash>
+ *   time:<unix seconds>
+ * signed with the observer's own Ed25519 key, which the browser makes and keeps.
+ */
+export const OBSERVER_V1 = 'moon-observer/1';
+
+export const observationBytes = (o: { key_id: string; lune: string; lune_index: number; tide: string; time: number }): Buffer =>
+  Buffer.from([OBSERVER_V1, `key:${o.key_id}`, `lune:${o.lune}`, `index:${o.lune_index}`, `tide:${o.tide}`, `time:${o.time}`].join('\n'), 'utf8');
+
+/** Check a submitted observation. Returns an error, or the observer's key_id. */
+export function checkObservation(tide: Tide | null, body: Record<string, unknown>, nowSec: number): { error: string; status: number } | { key_id: string } {
+  const pub = body.public_key, hash = body.tide, time = body.time, signature = body.signature;
+  if (typeof pub !== 'string' || typeof hash !== 'string' || typeof time !== 'number' || typeof signature !== 'string')
+    return { error: 'Send {"public_key", "lune", "tide", "time", "signature"}', status: 400 };
+  if (!/^[A-Za-z0-9_-]{43}$/.test(pub)) return { error: 'public_key must be a raw Ed25519 public key, base64url', status: 400 };
+  if (!tide) return { error: 'No sealed tide for that lune', status: 404 };
+  if (hash !== tide.hash) return { error: 'That is not the hash of this tide', status: 409 };
+  if (!Number.isSafeInteger(time) || Math.abs(nowSec - time) > 86_400) return { error: 'time must be the unix seconds when it was signed, within a day of now', status: 400 };
+  const key_id = witnessKeyId(pub);
+  try {
+    const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: pub }, format: 'jwk' });
+    if (!verify(null, observationBytes({ key_id, lune: tide.lune, lune_index: tide.lune_index, tide: tide.hash, time }), key, Buffer.from(signature, 'base64url')))
+      return { error: 'The signature does not check out with that key', status: 403 };
+  } catch { return { error: 'The signature does not check out with that key', status: 403 }; }
+  return { key_id };
+}

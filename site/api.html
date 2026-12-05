@@ -177,7 +177,7 @@ footer > div > div:first-child svg{width:64px!important}
 </div>
 <div style="flex: 0 1 380px; border: 1px solid rgb(36, 38, 42); padding: 24px; display: flex; flex-direction: column; gap: 10px;">
 <div style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 11px; letter-spacing: 0.24em; color: rgb(138, 139, 143);">LIVE · MOONMARK · GET /v1/now</div>
-<div style="display: flex; align-items: center; gap: 0.3em; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums;"><canvas class="hm-moonglow" role="img" aria-label="Waning crescent" style="width: calc(1.558em); height: calc(1.558em); margin: calc(-0.369em); display: block; flex: 0 0 auto; pointer-events: none; rotate: -12.8deg;"></canvas><div><span style="visibility: hidden;">10:06:20</span></div></div>
+<div style="display: flex; align-items: center; gap: 0.3em; font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums;"><canvas class="hm-moonglow" role="img" aria-label="Waning crescent" style="width: calc(1.558em); height: calc(1.558em); margin: calc(-0.369em); display: block; flex: 0 0 auto; pointer-events: none; rotate: -12.2deg;"></canvas><div><span style="visibility: hidden;">12:29:38</span></div></div>
 <div class="ap-hide-m" style="font-family: Syncopate, sans-serif; font-size: 12px; letter-spacing: 0.24em;">CYCLE 1928 · MOON 05 · LUNE 25</div>
 <div class="ap-date" style="display: none;"><div class="ap-date-c"><div class="ap-date-l">CYCLE</div><div class="ap-date-v">1928</div></div><div class="ap-date-c"><div class="ap-date-l">MOON</div><div class="ap-date-v">05</div></div><div class="ap-date-c"><div class="ap-date-l">LUNE</div><div class="ap-date-v">25</div></div></div>
 </div>
@@ -532,11 +532,11 @@ MMMMM HMAC-SHA256(pin_secret,
   "day": 25,
   "day_of_cycle": 139,
   "moon_length_days": 28,
-  "time": "10:06:20",
-  "moonmark": "1928.05.25 10:06:20.370480000",
-  "phase": { "fraction": 0.899802, "name": "Waning crescent" },
-  "unix_ms": 1796498128718,
-  "utc": "2026-12-05T19:15:28.718000000Z",
+  "time": "12:29:38",
+  "moonmark": "1928.05.25 12:29:38.223921000",
+  "phase": { "fraction": 0.903073, "name": "Waning crescent" },
+  "unix_ms": 1796507073693,
+  "utc": "2026-12-05T21:44:33.693000000Z",
   "time_zone": null,
   "dst": false
 }</span></pre>
@@ -1109,6 +1109,17 @@ openssl ts -verify -in resp.tsr -data photo.jpg -CAfile moon.pem
 <pre style="margin: 0px; padding: 24px 20px; background: rgb(8, 8, 10); border: 1px solid rgb(36, 38, 42); font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 14px; line-height: 1.75; color: rgb(233, 228, 216); overflow-x: auto; white-space: pre;">curl https://api.moon369.org/v1/witnesses
 { "witness": "moon-witness/1", "quorum": 2,
   "witnesses": [{ "name": "…", "key_id": "…", "public_key": "…", "operator": "…" }] }</pre>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px; padding: 32px 0px; border-top: 1px solid rgb(28, 29, 32);">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px;">
+<span style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 12px; padding: 6px 10px; border: 1px solid rgb(233, 228, 216); color: rgb(233, 228, 216);">GET</span>
+<span style="font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 18px;">/v1/observers</span>
+
+</div>
+<p style="margin: 0px; max-width: 720px; font-size: 15px; line-height: 1.7; color: rgb(162, 163, 167);">Observers are browsers that checked a sealed tide themselves and signed that they did, with <code>POST /v1/observe</code>. Anyone can turn it on at <a href="/integrity#watch" style="color: rgb(242, 242, 240);">Integrity</a>. Every tide carries its <code>observers</code> count. They show how many people are watching and never count toward the witness&nbsp;quorum.</p>
+<pre style="margin: 0px; padding: 24px 20px; background: rgb(8, 8, 10); border: 1px solid rgb(36, 38, 42); font-family: &quot;JetBrains Mono&quot;, monospace; font-size: 14px; line-height: 1.75; color: rgb(233, 228, 216); overflow-x: auto; white-space: pre;">curl https://api.moon369.org/v1/observers
+{ "observer": "moon-observer/1", "total": 42, "latest_tide_observers": 17,
+  "top": [{ "key_id": "…", "tides_checked": 3 }] }</pre>
 </div>
 <div style="display: flex; flex-direction: column; gap: 20px; padding: 32px 0px; border-top: 1px solid rgb(28, 29, 32);">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px;">
@@ -2331,6 +2342,17 @@ openssl ts -verify -in resp.tsr -data photo.jpg -CAfile moon.pem
 <pre style="margin: 0; padding: 24px 20px; background: #08080A; border: 1px solid #24262A; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.75; color: #E9E4D8; overflow-x: auto; white-space: pre">curl https://api.moon369.org/v1/witnesses
 { &quot;witness&quot;: &quot;moon-witness/1&quot;, &quot;quorum&quot;: 2,
   &quot;witnesses&quot;: [{ &quot;name&quot;: &quot;…&quot;, &quot;key_id&quot;: &quot;…&quot;, &quot;public_key&quot;: &quot;…&quot;, &quot;operator&quot;: &quot;…&quot; }] }</pre>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px; padding: 32px 0; border-top: 1px solid #1C1D20">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 6px 10px; border: 1px solid #E9E4D8; color: #E9E4D8">GET</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 18px">/v1/observers</span>
+
+</div>
+<p style="margin: 0; max-width: 720px; font-size: 15px; line-height: 1.7; color: #A2A3A7">Observers are browsers that checked a sealed tide themselves and signed that they did, with <code>POST /v1/observe</code>. Anyone can turn it on at <a href="/integrity#watch" style="color: #F2F2F0">Integrity</a>. Every tide carries its <code>observers</code> count. They show how many people are watching and never count toward the witness&nbsp;quorum.</p>
+<pre style="margin: 0; padding: 24px 20px; background: #08080A; border: 1px solid #24262A; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.75; color: #E9E4D8; overflow-x: auto; white-space: pre">curl https://api.moon369.org/v1/observers
+{ &quot;observer&quot;: &quot;moon-observer/1&quot;, &quot;total&quot;: 42, &quot;latest_tide_observers&quot;: 17,
+  &quot;top&quot;: [{ &quot;key_id&quot;: &quot;…&quot;, &quot;tides_checked&quot;: 3 }] }</pre>
 </div>
 <div style="display: flex; flex-direction: column; gap: 20px; padding: 32px 0; border-top: 1px solid #1C1D20">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">

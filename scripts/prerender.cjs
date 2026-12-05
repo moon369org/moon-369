@@ -25,7 +25,7 @@ function hoistHelmet(html) {
     html = html.replace(/<!--snapshot-->[\s\S]*?<!--\/snapshot-->\n?/, '');
     fs.writeFileSync(file, html);
     const pg = await b.newPage();
-    await pg.evaluateOnNewDocument(() => { try { localStorage.setItem('moonLang', 'en'); } catch (e) {} });
+    await pg.evaluateOnNewDocument(() => { window.__moonPrerender = true; try { localStorage.setItem('moonLang', 'en'); } catch (e) {} });
     await pg.setViewport({ width: 1440, height: 900 });
     await pg.goto(`${BASE}/${name}.html`, { waitUntil: 'domcontentloaded' });
     await new Promise((r) => setTimeout(r, 2500));

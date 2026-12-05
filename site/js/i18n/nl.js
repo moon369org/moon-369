@@ -2284,6 +2284,22 @@
     "Counts only. Nothing about anyone's files is public.": "Alleen aantallen. Niets over iemands bestanden is openbaar.",
     "Recomputing every Merkle root and the post-quantum signatures takes the full audit: npx moon369 audit": "Elke Merkle-wortel en de post-quantumhandtekeningen opnieuw berekenen vraagt de volledige audit: npx moon369 audit",
     "No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror": "Nog geen getuigen. Houd tot die er zijn je eigen kopie bij: npx moon369 audit --mirror",
-    "Integrity": "Integriteit"
+    "Integrity": "Integriteit",
+    "OBSERVERS": "WAARNEMERS",
+    "KEEP WATCH": "HOUD DE WACHT",
+    "Turn this on once. Your browser makes its own key, and each time you open this page after the checks pass, it signs every new tide it checked. Nothing else to do, and nothing about you is sent beyond that key.": "Zet het één keer aan. Je browser maakt een eigen sleutel en ondertekent, elke keer dat je deze pagina opent en de controles slagen, elk nieuw getij dat hij heeft gecontroleerd. Verder hoef je niets te doen, en behalve die sleutel wordt er niets over jou verstuurd.",
+    "Observers don't make a tide final, since anyone can make a key. They show how many people are watching, and Moon invites new witnesses from the most active observers.": "Waarnemers maken een getij niet definitief, want iedereen kan een sleutel maken. Ze laten zien hoeveel mensen meekijken, en Moon nodigt nieuwe getuigen uit onder de actiefste waarnemers.",
+    "You are not keeping watch yet.": "Je houdt nog geen wacht.",
+    "You are keeping watch": "Je houdt de wacht",
+    "Your observer key": "Je waarnemerssleutel",
+    "Tides you have checked": "Getijden die je hebt gecontroleerd",
+    "STOP KEEPING WATCH": "STOP MET WACHT HOUDEN",
+    "Signed tide {lune}.": "Getij {lune} ondertekend.",
+    "Up to date. Every sealed tide is checked.": "Bijgewerkt. Elk verzegeld getij is gecontroleerd.",
+    "Could not reach Moon. It will try again next visit.": "Moon was niet bereikbaar. Bij je volgende bezoek wordt het opnieuw geprobeerd.",
+    "Your key is ready. It signs once the checks above pass.": "Je sleutel is klaar. Hij ondertekent zodra de controles hierboven slagen.",
+    "This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.": "Deze browser kan geen wacht houden. Probeer een recente Chrome, Edge, Firefox of Safari.",
+    "Observers on the newest tide": "Waarnemers van het nieuwste getij",
+    "People keeping watch": "Mensen die de wacht houden"
   }
 };

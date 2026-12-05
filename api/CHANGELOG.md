@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0 (Moon 05, Lune 25, Year 1928)
+
+- **Tideline observers**: anyone can keep watch. On moon369.org/integrity, "Keep watch" makes an Ed25519 key in the browser; on each visit the browser checks the whole proofchain and, if it holds, signs each new tide it checked (`moon-observer/1`). **`POST /v1/observe`** counts it, and every tide now carries `observers`. Observers show how many people are watching; they never count toward the witness quorum, since anyone can make observer keys. Each network counts at most 5 observers per tide.
+- **`GET /v1/observers`**: the total, how many checked the latest tide, and the 50 most active keys, which is where new witnesses are invited from.
+
 ## 1.13.0 (Moon 05, Lune 24, Year 1928)
 
 - **Tideline witnesses**: independent operators check that every new tide extends the last one they co-signed, then co-sign it with their own Ed25519 key (`moon-witness/1`). A tide is final once the quorum (2) has co-signed. A witness never sees receipts or files, only tide hashes, and refuses any tide that does not chain onto the last one it signed, so not even Moon can fork or rewrite the history behind a final tide.

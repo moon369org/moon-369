@@ -32,7 +32,7 @@ import { QUICKNET, BEACON_NETWORK, roundTimeNs, type Beacon, type Chain } from '
 import { checkLinkedFile, FileCheckError } from './filecheck.js';
 import { tidesNear } from './tides.js';
 import { WITNESSES } from './witnesses.js';
-import { witnessStatus, checkSubmission, type WitnessSet } from './witness.js';
+import { witnessStatus, checkSubmission, checkObservation, type WitnessSet } from './witness.js';
 import { TIDELINE, record, sealDue, sealIfDue, stats as tideStats, upgradeBitcoin, checkpointSoon, proofFor, parseLune, luneLabel, luneOf, luneEndNs, tideBytes, type TideStore, type Anchorer, type BitcoinStamper } from './tideline.js';
 
 /** max overrides the limiter's default requests per minute (used for per-key limits). */
@@ -939,12 +939,12 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
     if (gate instanceof Response) return gate;
     return tsaResponse(req, env, { 'X-Moon-Plan': gate.plan }, registrantOf(gate));
   }
-  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify` || path === `/${API_VERSION}/witness/cosign`;
+  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify` || path === `/${API_VERSION}/witness/cosign` || path === `/${API_VERSION}/observe`;
   const either = path === `/${API_VERSION}/tickets` || path.startsWith(`/${API_VERSION}/tickets/`) || path === `/${API_VERSION}/passes` || path.startsWith(`/${API_VERSION}/passes/`) || path === `/${API_VERSION}/stays` || path.startsWith(`/${API_VERSION}/stays/`) || path.startsWith(`/${API_VERSION}/events/`);   // tickets, passes, stays and events: GET to read, POST to change
   if (!either && (postOnly ? req.method !== 'POST' : (req.method !== 'GET' && req.method !== 'HEAD')))
     return json({ error: { code: 'method_not_allowed', message: postOnly ? 'Use POST with a JSON body' : 'Use GET' } }, 405, postOnly ? { Allow: 'POST, OPTIONS' } : {});
 
-  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', '/v1/witnesses', 'POST /v1/witness/cosign', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
+  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', '/v1/witnesses', 'POST /v1/witness/cosign', '/v1/observers', 'POST /v1/observe', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
   if (path === '/health') return json({ ok: true });
 
   if (path.startsWith(`/${API_VERSION}/admin/`)) return adminRoute(req, env, path);
@@ -1636,8 +1636,8 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
           idx = [];
           if (head !== null) for (let i = after + 1; i <= head && idx.length < limit; i++) idx.push(i);
         } else idx = await env.TIDES.recent(30);
-        const [found, cos] = await Promise.all([Promise.all(idx.map((i) => env.TIDES!.getTide(i))), env.TIDES.cosigsMany(idx)]);
-        const tides = found.map((t, i) => (t ? { ...t, witnesses: witnessStatus(t, cos[i], W) } : null)).filter(Boolean);
+        const [found, cos, obs] = await Promise.all([Promise.all(idx.map((i) => env.TIDES!.getTide(i))), env.TIDES.cosigsMany(idx), env.TIDES.observerCounts(idx)]);
+        const tides = found.map((t, i) => (t ? { ...t, witnesses: witnessStatus(t, cos[i], W), observers: obs[i] } : null)).filter(Boolean);
         if (afterQ !== null) return json({ tideline: TIDELINE, after: Number(afterQ), tides }, 200, { 'Cache-Control': 'public, max-age=30', ...planHdr });
         const open = luneOf(nowUnixNs());
         return json({ tideline: TIDELINE, about: 'Every lune, Moon seals its signed Moonmarks into a tide: a Merkle root of every receipt, chained to the previous tide and signed with Moon\'s keys.', open_lune: luneLabel(open), seals_after_utc: unixNsToIso(luneEndNs(open)), anchoring: { xrpl: !!env.ANCHOR, bitcoin: !!env.BITCOIN }, witnesses: { quorum: W.quorum, registered: W.witnesses.length, list: '/v1/witnesses' }, head: tides[0] ?? null, tides }, 200, { 'Cache-Control': 'public, max-age=60', ...planHdr });
@@ -1664,6 +1664,34 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
         return json({ accepted: true, lune: tide!.lune, tide: tide!.hash, count: st.count, quorum: st.quorum, final: st.final }, 200, { 'Cache-Control': 'no-store', ...planHdr });
       }
 
+      case path === `/${API_VERSION}/observe`: {
+        // Anyone's browser can check a sealed tide and sign that it did. Counted publicly, never part of the quorum.
+        if (!env.TIDES) throw new HttpError(503, 'tideline_unavailable', 'The Tideline is not configured on this deployment');
+        const b = await readJson(req, 4096);
+        const lune = typeof b.lune === 'string' ? parseLune(b.lune) : null;
+        if (lune === null) throw new HttpError(400, 'bad_param', 'lune must be a sealed lune like 1928.05.05');
+        const tide = await env.TIDES.getTide(lune);
+        const r = checkObservation(tide, b, Math.floor(Date.now() / 1000));
+        if ('error' in r) throw new HttpError(r.status, r.status === 400 ? 'bad_param' : r.status === 404 ? 'not_found' : r.status === 409 ? 'conflict' : 'forbidden', r.error);
+        // One network counts a handful of observers per tide, so the number can't be pumped from one place. Only a one-way tag is kept.
+        const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'anonymous';
+        const net = createHash('sha256').update(`moon-observer-net/1:${lune}:${ip}`).digest('hex').slice(0, 24);
+        const res = await env.TIDES.addObserver(lune, r.key_id, net, 5);
+        const [[observers], mine] = await Promise.all([env.TIDES.observerCounts([lune]), env.TIDES.observerChecked(r.key_id)]);
+        return json({ accepted: res !== 'capped', counted: res === 'new', ...(res === 'capped' ? { note: 'Enough observers from this network have checked this tide already' } : {}), lune: tide!.lune, tide: tide!.hash, observers, you: { key_id: r.key_id, tides_checked: mine } }, 200, { 'Cache-Control': 'no-store', ...planHdr });
+      }
+
+      case path === `/${API_VERSION}/observers`: {
+        if (!env.TIDES) throw new HttpError(503, 'tideline_unavailable', 'The Tideline is not configured on this deployment');
+        const tally = await env.TIDES.observerTally();
+        const all = Object.entries(tally).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        const head = await env.TIDES.head();
+        const [latest] = head === null ? [0] : await env.TIDES.observerCounts([head]);
+        return json({ observer: 'moon-observer/1', about: 'Observers are browsers that checked a sealed tide themselves and signed that they did. They show how many people are watching. They do not count toward the witness quorum, because anyone can make observer keys.',
+          total: all.length, latest_tide_observers: latest, top: all.slice(0, 50).map(([key_id, tides_checked]) => ({ key_id, tides_checked })),
+          signed_bytes: 'moon-observer/1, key:<key_id>, lune:<YEAR.MM.DD>, index:<lune_index>, tide:<tide hash>, time:<unix seconds>, joined by newlines (UTF-8), signed with the observer\'s Ed25519 key' }, 200, { 'Cache-Control': 'public, max-age=60', ...planHdr });
+      }
+
       case path.startsWith(`/${API_VERSION}/tideline/`): {
         if (!env.TIDES) throw new HttpError(503, 'tideline_unavailable', 'The Tideline is not configured on this deployment');
         let label = decodeURIComponent(path.slice(`/${API_VERSION}/tideline/`.length));
@@ -1683,7 +1711,8 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
           const all = await env.TIDES.leaves(lune), MAXS = 5000;
           const entries = all.slice(0, MAXS).map((leaf, index) => ({ index, leaf }));
           const witnesses = witnessStatus(tide, await env.TIDES.cosigs(lune), env.WITNESSES ?? WITNESSES);
-          return json({ ...tide, status: 'sealed', witnesses, entries, ...(all.length > MAXS ? { entries_truncated: true } : {}) }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+          const [observers] = await env.TIDES.observerCounts([lune]);
+          return json({ ...tide, status: 'sealed', witnesses, observers, entries, ...(all.length > MAXS ? { entries_truncated: true } : {}) }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
         }
         const leaves = await env.TIDES.leaves(lune), size = leaves.length;
         const last = (await env.TIDES.checkpoints(lune)).at(-1) ?? null;

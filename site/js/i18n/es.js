@@ -2082,6 +2082,22 @@
     "Counts only. Nothing about anyone's files is public.": "Solo cifras. Nada sobre los archivos de nadie es público.",
     "Recomputing every Merkle root and the post-quantum signatures takes the full audit: npx moon369 audit": "Recalcular cada raíz de Merkle y las firmas poscuánticas requiere la auditoría completa: npx moon369 audit",
     "No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror": "Aún no hay testigos. Mientras tanto, guarda tu propia copia: npx moon369 audit --mirror",
-    "Integrity": "Integridad"
+    "Integrity": "Integridad",
+    "OBSERVERS": "OBSERVADORES",
+    "KEEP WATCH": "MANTENTE ALERTA",
+    "Turn this on once. Your browser makes its own key, and each time you open this page after the checks pass, it signs every new tide it checked. Nothing else to do, and nothing about you is sent beyond that key.": "Actívalo una vez. Tu navegador crea su propia clave y, cada vez que abres esta página y las comprobaciones pasan, firma cada marea nueva que comprobó. No hay nada más que hacer, y no se envía nada sobre ti aparte de esa clave.",
+    "Observers don't make a tide final, since anyone can make a key. They show how many people are watching, and Moon invites new witnesses from the most active observers.": "Los observadores no hacen definitiva una marea, porque cualquiera puede crear una clave. Muestran cuántas personas están vigilando, y Moon invita a nuevos testigos entre los observadores más activos.",
+    "You are not keeping watch yet.": "Todavía no estás vigilando.",
+    "You are keeping watch": "Estás vigilando",
+    "Your observer key": "Tu clave de observador",
+    "Tides you have checked": "Mareas que has comprobado",
+    "STOP KEEPING WATCH": "DEJAR DE VIGILAR",
+    "Signed tide {lune}.": "Marea {lune} firmada.",
+    "Up to date. Every sealed tide is checked.": "Al día. Todas las mareas selladas están comprobadas.",
+    "Could not reach Moon. It will try again next visit.": "No se pudo contactar con Moon. Lo intentará de nuevo en tu próxima visita.",
+    "Your key is ready. It signs once the checks above pass.": "Tu clave está lista. Firma en cuanto pasen las comprobaciones de arriba.",
+    "This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.": "Este navegador no puede vigilar. Prueba un Chrome, Edge, Firefox o Safari actual.",
+    "Observers on the newest tide": "Observadores de la marea más reciente",
+    "People keeping watch": "Personas vigilando"
   }
 };

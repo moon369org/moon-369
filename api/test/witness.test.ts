@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { Signer, PqSigner } from '../src/receipt';
 import { memoryStore, record, sealDue, luneOf, luneStartNs, luneEndNs } from '../src/tideline';
-import { cosignatureBytes, cosignatureOk, witnessKeyId, witnessStatus, type WitnessSet } from '../src/witness';
+import { cosignatureBytes, cosignatureOk, witnessKeyId, witnessStatus, observationBytes, type WitnessSet } from '../src/witness';
 import { formatMoonmark, toMoon } from '../src/moon';
 import { handle, type Env } from '../src/index';
 
@@ -86,5 +86,47 @@ describe('Tideline witnesses', () => {
     const w = await get(env, '/v1/witnesses');
     expect(w).toMatchObject({ witness: 'moon-witness/1', quorum: 2 });
     expect(w.witnesses).toHaveLength(3);
+  });
+});
+
+describe('Tideline observers', () => {
+  const mkObs = () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const public_key = publicKey.export({ format: 'jwk' }).x as string;
+    return { priv: privateKey, public_key, key_id: witnessKeyId(public_key) };
+  };
+  const observe = (o: ReturnType<typeof mkObs>, t: { lune: string; lune_index: number; hash: string }, time = Math.floor(Date.now() / 1000)) => ({
+    public_key: o.public_key, lune: t.lune, tide: t.hash, time,
+    signature: sign(null, observationBytes({ key_id: o.key_id, lune: t.lune, lune_index: t.lune_index, tide: t.hash, time }), o.priv).toString('base64url'),
+  });
+  const postObs = (env: Env, body: unknown, ip = '1.2.3.4') => handle(new Request('https://api.moon369.org/v1/observe', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify(body) }), env);
+
+  it('counts each observer once per tide, never toward the quorum', async () => {
+    const { store, tides } = await sealed();
+    const env: Env = { TIDES: store, WITNESSES: set };
+    const t = tides[1], o1 = mkObs(), o2 = mkObs();
+    let r = await postObs(env, observe(o1, t));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ accepted: true, counted: true, observers: 1, you: { key_id: o1.key_id, tides_checked: 1 } });
+    r = await postObs(env, observe(o1, t));
+    expect(await r.json()).toMatchObject({ counted: false, observers: 1 });
+    r = await postObs(env, observe(o2, t), '5.6.7.8');
+    expect(((await r.json()) as any).observers).toBe(2);
+    await postObs(env, observe(o1, tides[0]));
+    const one = await get(env, '/v1/tideline/' + t.lune);
+    expect(one.observers).toBe(2);
+    expect(one.witnesses).toMatchObject({ count: 0, final: false });
+    const list = await get(env, '/v1/observers');
+    expect(list).toMatchObject({ total: 2, top: [{ key_id: o1.key_id, tides_checked: 2 }, { tides_checked: 1 }] });
+  });
+
+  it('rejects bad signatures, wrong tides and too many from one network', async () => {
+    const { store, tides } = await sealed();
+    const env: Env = { TIDES: store, WITNESSES: set };
+    const t = tides[1], o = mkObs();
+    expect((await postObs(env, { ...observe(o, t), time: Math.floor(Date.now() / 1000) + 5 })).status).toBe(403);
+    expect((await postObs(env, observe(o, { ...t, hash: tides[0].hash }))).status).toBe(409);
+    for (let i = 0; i < 5; i++) expect(((await (await postObs(env, observe(mkObs(), t), '9.9.9.9')).json()) as any).counted).toBe(true);
+    expect(await (await postObs(env, observe(mkObs(), t), '9.9.9.9')).json()).toMatchObject({ accepted: false, counted: false, observers: 5 });
   });
 });

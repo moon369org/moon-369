@@ -2286,6 +2286,22 @@
     "Counts only. Nothing about anyone's files is public.": "Des chiffres seulement. Rien sur les fichiers de quiconque n'est public.",
     "Recomputing every Merkle root and the post-quantum signatures takes the full audit: npx moon369 audit": "Recalculer chaque racine de Merkle et les signatures post-quantiques demande l'audit complet : npx moon369 audit",
     "No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror": "Pas encore de témoins. En attendant, gardez votre propre copie : npx moon369 audit --mirror",
-    "Integrity": "Intégrité"
+    "Integrity": "Intégrité",
+    "OBSERVERS": "OBSERVATEURS",
+    "KEEP WATCH": "MONTER LA GARDE",
+    "Turn this on once. Your browser makes its own key, and each time you open this page after the checks pass, it signs every new tide it checked. Nothing else to do, and nothing about you is sent beyond that key.": "Activez-le une fois. Votre navigateur crée sa propre clé et, chaque fois que vous ouvrez cette page et que les vérifications réussissent, il signe chaque nouvelle marée qu'il a vérifiée. Rien d'autre à faire, et rien sur vous n'est envoyé à part cette clé.",
+    "Observers don't make a tide final, since anyone can make a key. They show how many people are watching, and Moon invites new witnesses from the most active observers.": "Les observateurs ne rendent pas une marée définitive, puisque n'importe qui peut créer une clé. Ils montrent combien de personnes veillent, et Moon invite de nouveaux témoins parmi les observateurs les plus actifs.",
+    "You are not keeping watch yet.": "Vous ne montez pas encore la garde.",
+    "You are keeping watch": "Vous montez la garde",
+    "Your observer key": "Votre clé d'observateur",
+    "Tides you have checked": "Marées que vous avez vérifiées",
+    "STOP KEEPING WATCH": "ARRÊTER DE MONTER LA GARDE",
+    "Signed tide {lune}.": "Marée {lune} signée.",
+    "Up to date. Every sealed tide is checked.": "À jour. Chaque marée scellée est vérifiée.",
+    "Could not reach Moon. It will try again next visit.": "Impossible de joindre Moon. Nouvel essai à votre prochaine visite.",
+    "Your key is ready. It signs once the checks above pass.": "Votre clé est prête. Elle signe dès que les vérifications ci-dessus réussissent.",
+    "This browser cannot keep watch. Try a current Chrome, Edge, Firefox or Safari.": "Ce navigateur ne peut pas monter la garde. Essayez un Chrome, Edge, Firefox ou Safari récent.",
+    "Observers on the newest tide": "Observateurs de la marée la plus récente",
+    "People keeping watch": "Personnes qui montent la garde"
   }
 };

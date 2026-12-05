@@ -81,6 +81,12 @@ header.hd-stuck{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(1
 .ig-spin{width:16px;height:16px;border:2px solid #2E3035;border-top-color:#E9E4D8;border-radius:50%;display:inline-block;animation:igs .8s linear infinite}
 @keyframes igs{to{transform:rotate(360deg)}}
 .wt-c{font-family:'JetBrains Mono',monospace;font-size:14px;color:#E9E4D8;background:#111214;border:1px solid #24262A;padding:2px 6px}
+.ig-watch{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:start}
+.ig-wbox{border:1px solid #24262A;background:#0E0F11;padding:26px;display:flex;flex-direction:column;gap:18px;min-height:180px}
+.ig-wbtn{align-self:flex-start;font-family:'Syncopate',sans-serif;font-weight:700;font-size:12px;letter-spacing:.2em;color:#0B0B0D;background:#E9E4D8;border:0;padding:16px 24px;min-height:48px;cursor:pointer}
+.ig-wbtn[disabled]{opacity:.5;cursor:default}
+.ig-wstop{align-self:flex-start;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;color:#8A8B8F;background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px){.ig-watch{grid-template-columns:1fr;gap:28px}}
 @media (max-width:900px){.ig-grid{grid-template-columns:1fr}.vf-grid{grid-template-columns:1fr;gap:48px}}
 .wp-btns{display:flex;flex-wrap:wrap;gap:12px}
 .wp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border:1px solid #E9E4D8;background:#E9E4D8;color:#0B0B0D!important;font-family:'Syncopate',sans-serif;font-weight:700;font-size:11px;letter-spacing:.24em}
@@ -169,16 +175,29 @@ footer > div > div:first-child svg{width:64px!important}
 <div class="vf-eye">LIVE · CHECKED IN YOUR BROWSER</div>
 <h1 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(34px, 6vw, 80px); letter-spacing: 0.08em; line-height: 1.05;">INTEGRITY</h1>
 <p class="vf-p">Don't take Moon's word for it. This page checks Moon's keys and its whole proofchain right now, in your browser, using only public data. Every hash and signature is recomputed here, not&nbsp;reported.</p>
-<div class="ig-vrow"><div data-ig-verdict=""><span class="ig-v bad"><span class="ig-bad" aria-hidden="true">✕</span><b>PROBLEM FOUND</b></span><span class="ig-when">Checked 7:14 PM</span></div><a class="ig-again" href="#" data-ig-again="">CHECK AGAIN</a></div>
+<div class="ig-vrow"><div data-ig-verdict=""><span class="ig-v wait"><span class="ig-spin" aria-hidden="true"></span></span></div><a class="ig-again" href="#" data-ig-again="">CHECK AGAIN</a></div>
 </div>
 </section>
 <section style="border-bottom: 1px solid rgb(28, 29, 32);">
 <div style="max-width: 1280px; margin: 0px auto; padding: 72px 32px 88px;">
 <div class="ig-grid">
-<div class="ig-card" data-ig="keys"><div class="ig-h"><div class="vf-n">THE KEYS</div><p class="ig-sub">Who signs, and who vouched for them.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-bad" aria-hidden="true">✕</span></div><div class="ig-r"><span>Moon's keys</span><b class="n">Could not be fetched</b></div></div></div>
-<div class="ig-card" data-ig="chain"><div class="ig-h"><div class="vf-n">THE PROOFCHAIN</div><p class="ig-sub">Every tide since the first, rebuilt here.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-bad" aria-hidden="true">✕</span></div><div class="ig-r"><span>Proofchain</span><b class="n">Could not be fetched</b></div></div></div>
-<div class="ig-card" data-ig="witnesses"><div class="ig-h"><div class="vf-n">THE WITNESSES</div><p class="ig-sub">Independent co-signers on every tide.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-off" aria-hidden="true">·</span></div></div></div>
-<div class="ig-card" data-ig="activity"><div class="ig-h"><div class="vf-n">ACTIVITY</div><p class="ig-sub">How much Moon has signed.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-bad" aria-hidden="true">✕</span></div><div class="ig-r"><span>Activity</span><b class="n">Could not be fetched</b></div></div></div>
+<div class="ig-card" data-ig="keys"><div class="ig-h"><div class="vf-n">THE KEYS</div><p class="ig-sub">Who signs, and who vouched for them.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
+<div class="ig-card" data-ig="chain"><div class="ig-h"><div class="vf-n">THE PROOFCHAIN</div><p class="ig-sub">Every tide since the first, rebuilt here.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
+<div class="ig-card" data-ig="witnesses"><div class="ig-h"><div class="vf-n">THE WITNESSES</div><p class="ig-sub">Independent co-signers on every tide.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
+<div class="ig-card" data-ig="activity"><div class="ig-h"><div class="vf-n">ACTIVITY</div><p class="ig-sub">How much Moon has signed.</p></div><div data-ig-body=""><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
+</div>
+</div>
+</section>
+<section id="watch" style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 72px 32px 88px;">
+<div class="ig-watch">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<div class="vf-eye">OBSERVERS</div>
+<h2 class="vf-h2">KEEP WATCH</h2>
+<p class="vf-p">Turn this on once. Your browser makes its own key, and each time you open this page after the checks pass, it signs every new tide it checked. Nothing else to do, and nothing about you is sent beyond that key.</p>
+<p class="vf-p">Observers don't make a tide final, since anyone can make a key. They show how many people are watching, and Moon invites new witnesses from the most&nbsp;active&nbsp;observers.</p>
+</div>
+<div class="ig-wbox" data-ig-watch=""><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div>
 </div>
 </div>
 </section>
@@ -244,6 +263,19 @@ footer > div > div:first-child svg{width:64px!important}
 <div class="ig-card" data-ig="chain"><div class="ig-h"><div class="vf-n">THE PROOFCHAIN</div><p class="ig-sub">Every tide since the first, rebuilt here.</p></div><div data-ig-body><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
 <div class="ig-card" data-ig="witnesses"><div class="ig-h"><div class="vf-n">THE WITNESSES</div><p class="ig-sub">Independent co-signers on every tide.</p></div><div data-ig-body><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
 <div class="ig-card" data-ig="activity"><div class="ig-h"><div class="vf-n">ACTIVITY</div><p class="ig-sub">How much Moon has signed.</p></div><div data-ig-body><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div></div>
+</div>
+</div>
+</section>
+<section id="watch" style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 72px 32px 88px">
+<div class="ig-watch">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="vf-eye">OBSERVERS</div>
+<h2 class="vf-h2">KEEP WATCH</h2>
+<p class="vf-p">Turn this on once. Your browser makes its own key, and each time you open this page after the checks pass, it signs every new tide it checked. Nothing else to do, and nothing about you is sent beyond that key.</p>
+<p class="vf-p">Observers don't make a tide final, since anyone can make a key. They show how many people are watching, and Moon invites new witnesses from the most&nbsp;active&nbsp;observers.</p>
+</div>
+<div class="ig-wbox" data-ig-watch><div class="ig-st"><span class="ig-spin" aria-hidden="true"></span></div></div>
 </div>
 </div>
 </section>
