@@ -2167,6 +2167,23 @@
     "ABOUT THIS WITNESS": "OVER DEZE GETUIGE",
     "Witnesses.": "Getuigen.",
     "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Minstens twee onafhankelijke getuigen die elk getij mee ondertekenen. Het systeem draait; de eerste getuigen worden gekozen.",
-    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Een definitief getij is mee ondertekend door onafhankelijke getuigen die elk zagen dat het dezelfde geschiedenis voortzet."
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Een definitief getij is mee ondertekend door onafhankelijke getuigen die elk zagen dat het dezelfde geschiedenis voortzet.",
+    "WHITEPAPER · VERSION 1.0": "TECHNISCHE WHITEPAPER · VERSIE 1.0",
+    "PROOF OF EXISTENCE, SEALED TO THE MOON": "BEWIJS VAN BESTAAN, VERZEGELD AAN DE MAAN",
+    "How a Moonmark is made, what it proves, what it does not prove, and how anyone can check one without trusting Moon. Every technical claim can be checked against Moon's open-source code and its live public API.": "Hoe een Moonmark ontstaat, wat hij bewijst, wat hij niet bewijst en hoe iedereen hem kan controleren zonder Moon te vertrouwen. Elke technische bewering is te controleren aan de hand van Moons opensourcecode en zijn live openbare API.",
+    "DOWNLOAD THE PDF": "DOWNLOAD DE PDF",
+    "READ IN THE BROWSER": "LEES IN DE BROWSER",
+    "PAGES": "PAGINA'S",
+    "1.0 · 4 December 2026 · Cycle 1928, Moon 05, Lune 24": "1.0 · 4 december 2026 · Cyclus 1928, Maan 05, Lune 24",
+    "WHAT'S INSIDE": "WAT ERIN STAAT",
+    "THE CLAIM": "DE BEWERING",
+    "Exactly what a valid receipt proves and what it does not, with a threat model that shows what an outsider, a credential thief, a dishonest operator and a quantum computer can and cannot do.": "Precies wat een geldig bewijs bewijst en wat niet, met een dreigingsmodel dat laat zien wat een buitenstaander, een dief van inloggegevens, een oneerlijke beheerder en een quantumcomputer wel en niet kunnen.",
+    "THE FORMATS": "DE FORMATEN",
+    "Moon time, the receipt, the exact bytes each signature covers, every version, and the size of every key and signature.": "Moon-tijd, het bewijs, de exacte bytes die elke handtekening dekt, elke versie en de grootte van elke sleutel en handtekening.",
+    "THE KEYS AND THE PROOFCHAIN": "DE SLEUTELS EN DE PROOFCHAIN",
+    "How Moon's keys are held in hardware, how old keys vouch for new ones, the Tideline, and the witnesses who co‑sign every tide.": "Hoe Moons sleutels in hardware worden bewaard, hoe oude sleutels instaan voor nieuwe, de Tideline en de getuigen die elk getij mee ondertekenen.",
+    "THE LIMITS": "DE GRENZEN",
+    "Every known limitation, stated plainly, plus a step-by-step check anyone can run offline and a complete worked example.": "Elke bekende beperking, helder benoemd, plus een stapsgewijze controle die iedereen offline kan doen en een volledig voorbeeld.",
+    "Whitepaper": "Whitepaper"
   }
 };

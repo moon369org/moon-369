@@ -2161,6 +2161,23 @@
     "ABOUT THIS WITNESS": "ÜBER DIESEN ZEUGEN",
     "Witnesses.": "Zeugen.",
     "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Mindestens zwei unabhängige Zeugen, die jede Tide mitsignieren. Das System läuft; die ersten Zeugen werden ausgewählt.",
-    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Eine endgültige Tide wurde von unabhängigen Zeugen mitsigniert, die jeweils gesehen haben, dass sie dieselbe Geschichte fortsetzt."
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Eine endgültige Tide wurde von unabhängigen Zeugen mitsigniert, die jeweils gesehen haben, dass sie dieselbe Geschichte fortsetzt.",
+    "WHITEPAPER · VERSION 1.0": "TECHNISCHES WHITEPAPER · VERSION 1.0",
+    "PROOF OF EXISTENCE, SEALED TO THE MOON": "EXISTENZNACHWEIS, VERSIEGELT AM MOND",
+    "How a Moonmark is made, what it proves, what it does not prove, and how anyone can check one without trusting Moon. Every technical claim can be checked against Moon's open-source code and its live public API.": "Wie ein Moonmark entsteht, was er beweist, was er nicht beweist und wie jeder ihn prüfen kann, ohne Moon zu vertrauen. Jede technische Aussage lässt sich an Moons Open-Source-Code und seiner öffentlichen Live-API prüfen.",
+    "DOWNLOAD THE PDF": "PDF HERUNTERLADEN",
+    "READ IN THE BROWSER": "IM BROWSER LESEN",
+    "PAGES": "SEITEN",
+    "1.0 · 4 December 2026 · Cycle 1928, Moon 05, Lune 24": "1.0 · 4. Dezember 2026 · Zyklus 1928, Mond 05, Lune 24",
+    "WHAT'S INSIDE": "WAS DRINSTEHT",
+    "THE CLAIM": "DIE AUSSAGE",
+    "Exactly what a valid receipt proves and what it does not, with a threat model that shows what an outsider, a credential thief, a dishonest operator and a quantum computer can and cannot do.": "Genau, was ein gültiger Beleg beweist und was nicht, mit einem Bedrohungsmodell, das zeigt, was ein Außenstehender, ein Dieb von Zugangsdaten, ein unehrlicher Betreiber und ein Quantencomputer können und nicht können.",
+    "THE FORMATS": "DIE FORMATE",
+    "Moon time, the receipt, the exact bytes each signature covers, every version, and the size of every key and signature.": "Moon-Zeit, der Beleg, die genauen Bytes jeder Signatur, jede Version und die Größe jedes Schlüssels und jeder Signatur.",
+    "THE KEYS AND THE PROOFCHAIN": "DIE SCHLÜSSEL UND DIE PROOFCHAIN",
+    "How Moon's keys are held in hardware, how old keys vouch for new ones, the Tideline, and the witnesses who co‑sign every tide.": "Wie Moons Schlüssel in Hardware liegen, wie alte Schlüssel für neue bürgen, die Tideline und die Zeugen, die jede Tide mitsignieren.",
+    "THE LIMITS": "DIE GRENZEN",
+    "Every known limitation, stated plainly, plus a step-by-step check anyone can run offline and a complete worked example.": "Jede bekannte Einschränkung, offen benannt, dazu eine Schritt-für-Schritt-Prüfung, die jeder offline ausführen kann, und ein vollständiges Beispiel.",
+    "Whitepaper": "Whitepaper"
   }
 };
