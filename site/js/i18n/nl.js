@@ -2226,6 +2226,7 @@
     "CHECKED HERE": "HIER GECONTROLEERD",
     "Ed25519 only · ML-DSA-87 is in the saved receipt": "Alleen Ed25519 · ML-DSA-87 zit in het opgeslagen bewijs",
     "Ed25519 only · ML-DSA-65 is in the saved receipt": "Alleen Ed25519 · ML-DSA-65 zit in het opgeslagen bewijs",
-    "RUN ON YOUR OWN MACHINE": "OP JE EIGEN MACHINE"
+    "RUN ON YOUR OWN MACHINE": "OP JE EIGEN MACHINE",
+    "Become a witness": "Getuige worden"
   }
 };

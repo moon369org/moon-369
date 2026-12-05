@@ -2228,6 +2228,7 @@
     "CHECKED HERE": "VERIFICADO AQUI",
     "Ed25519 only · ML-DSA-87 is in the saved receipt": "Só Ed25519 · ML-DSA-87 está no recibo guardado",
     "Ed25519 only · ML-DSA-65 is in the saved receipt": "Só Ed25519 · ML-DSA-65 está no recibo guardado",
-    "RUN ON YOUR OWN MACHINE": "NA SUA PRÓPRIA MÁQUINA"
+    "RUN ON YOUR OWN MACHINE": "NA SUA PRÓPRIA MÁQUINA",
+    "Become a witness": "Ser testemunha"
   }
 };

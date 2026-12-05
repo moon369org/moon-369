@@ -2220,6 +2220,7 @@
     "CHECKED HERE": "HIER GEPRÜFT",
     "Ed25519 only · ML-DSA-87 is in the saved receipt": "Nur Ed25519 · ML-DSA-87 steckt im gespeicherten Beleg",
     "Ed25519 only · ML-DSA-65 is in the saved receipt": "Nur Ed25519 · ML-DSA-65 steckt im gespeicherten Beleg",
-    "RUN ON YOUR OWN MACHINE": "AUF DEINEM EIGENEN RECHNER"
+    "RUN ON YOUR OWN MACHINE": "AUF DEINEM EIGENEN RECHNER",
+    "Become a witness": "Zeuge werden"
   }
 };
