@@ -1112,7 +1112,7 @@
     "If a key is ever exposed": "Si alguna clave queda expuesta",
     "Moon retires it at once and publishes the time it believes the key was exposed. Receipts signed before then, with their drand beacon and their place in the Tideline, remain evidence of when they were made.": "Moon la retira de inmediato y publica el momento en que cree que quedó expuesta. Los recibos firmados antes, con su baliza drand y su lugar en la Tideline, siguen siendo prueba de cuándo se hicieron.",
     "Keys stay secret": "Las claves siguen siendo secretas",
-    "Moon's private keys are kept as encrypted secrets on its servers. They never appear in its public code, its logs or its answers.": "Las claves privadas de Moon se guardan como secretos cifrados en sus servidores. Nunca aparecen en su código público, sus registros ni sus respuestas.",
+    "Moon's signing keys live in AWS KMS hardware and can never be exported, not even by Moon. They never appear in its public code, its logs or its answers.": "Las claves de firma de Moon están en el hardware de AWS KMS y nunca pueden exportarse, ni siquiera por Moon. Nunca aparecen en su código público, sus registros ni sus respuestas.",
     "Two algorithms at once": "Dos algoritmos a la vez",
     "Receipts are signed with Ed25519 and ML-DSA-65 together, so one weakened algorithm is not enough to forge a receipt. When either is retired, the other carries on while a replacement is added.": "Los recibos se firman con Ed25519 y ML-DSA-65 a la vez, así que un algoritmo debilitado no basta para falsificar un recibo. Cuando se retira uno, el otro sigue mientras se añade un sustituto.",
     "Questions about a key, or a report that one may be exposed:": "Preguntas sobre una clave, o aviso de que una puede estar expuesta:",
