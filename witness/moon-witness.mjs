@@ -13,6 +13,10 @@
  *   node moon-witness.mjs once                         check and co-sign once, then exit (for cron)
  *   node moon-witness.mjs status                       show what this witness has co-signed
  *
+ * In GitHub Actions or any other scheduler, skip init: set MOON_WITNESS_NAME and MOON_WITNESS_KEY (the
+ * private key as base64 PKCS#8 DER, made at moon369.org/witness or by init) and run "once". Moon's keys are
+ * pinned on the first run.
+ *
  * Options: --dir <folder> (default ./moon-witness-data), --api <url> (default https://api.moon369.org),
  *          --every <seconds> (default 600).
  * Exit codes: 0 ok, 1 error (network, setup), 2 ALERT: Moon published a tide that breaks the chain.
@@ -125,11 +129,35 @@ async function cosign(t, me, priv) {
   else log(`co-signed tide ${t.lune} (${t.size} receipts) · ${b.count}/${b.quorum} witnesses${b.final ? ' · final' : ''}`);
 }
 
-async function once() {
+/** The witness's key and name: from init's files, or from MOON_WITNESS_KEY and MOON_WITNESS_NAME. */
+async function identity() {
+  const envKey = (process.env.MOON_WITNESS_KEY || '').trim(), envName = (process.env.MOON_WITNESS_NAME || '').trim();
+  if (envKey) {
+    if (!/^[a-z0-9-]{2,40}$/.test(envName)) throw new Error('Set MOON_WITNESS_NAME to this witness\'s name: lowercase letters, digits and dashes');
+    let priv;
+    try { priv = envKey.includes('BEGIN') ? createPrivateKey(envKey) : createPrivateKey({ key: Buffer.from(envKey, 'base64'), format: 'der', type: 'pkcs8' }); }
+    catch { throw new Error('MOON_WITNESS_KEY is not an Ed25519 private key (base64 PKCS#8)'); }
+    if (priv.asymmetricKeyType !== 'ed25519') throw new Error('MOON_WITNESS_KEY must be an Ed25519 key');
+    const raw = createPublicKey(priv).export({ format: 'jwk' }).x;
+    const me = { name: envName, key_id: keyId(raw), public_key: raw, api: API };
+    mkdirSync(DIR, { recursive: true });
+    writeJ(F.me, me);   // public data only: a record of who this witness is
+    if (!existsSync(F.keys)) {
+      const b = await get('/v1/keys'), keys = {};
+      for (const k of b.keys) if (keyId(k.public_key) === k.key_id) keys[k.key_id] = { alg: k.alg, public_key: k.public_key, status: k.status };
+      writeJ(F.keys, { pinned_utc: new Date().toISOString(), keys });
+      log(`pinned ${Object.keys(keys).length} Moon keys`);
+    }
+    return { me, priv };
+  }
   const me = readJ(F.me), keyPem = existsSync(F.key) ? readFileSync(F.key) : null;
-  if (!me || !keyPem) throw new Error(`No witness here. Run: node moon-witness.mjs init --name your-name${DIR !== './moon-witness-data' ? ' --dir ' + DIR : ''}`);
+  if (!me || !keyPem) throw new Error(`No witness here. Run: node moon-witness.mjs init --name your-name${DIR !== './moon-witness-data' ? ' --dir ' + DIR : ''}, or set MOON_WITNESS_NAME and MOON_WITNESS_KEY`);
+  return { me, priv: createPrivateKey(keyPem) };
+}
+
+async function once() {
   if (existsSync(F.alert)) { console.error(`This witness raised an alert (${F.alert}). It will not co-sign until a person has looked into it and removed that file.`); process.exitCode = 2; return; }
-  const priv = createPrivateKey(keyPem);
+  const { me, priv } = await identity();
   let state = readJ(F.state);
   let keys = trusted();
   let tides;
