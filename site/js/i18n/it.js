@@ -2166,6 +2166,9 @@
     "WITNESSED": "TESTIMONIATA",
     "FINAL": "DEFINITIVA",
     "SINCE": "DAL",
-    "ABOUT THIS WITNESS": "SU QUESTO TESTIMONE"
+    "ABOUT THIS WITNESS": "SU QUESTO TESTIMONE",
+    "Witnesses.": "Testimoni.",
+    "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Almeno due testimoni indipendenti che cofirmano ogni marea. Il sistema è attivo; si stanno scegliendo i primi testimoni.",
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Una marea definitiva è stata cofirmata da testimoni indipendenti che hanno visto ciascuno che prosegue la stessa storia."
   }
 };

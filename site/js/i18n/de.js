@@ -2158,6 +2158,9 @@
     "WITNESSED": "BEZEUGT",
     "FINAL": "ENDGÜLTIG",
     "SINCE": "SEIT",
-    "ABOUT THIS WITNESS": "ÜBER DIESEN ZEUGEN"
+    "ABOUT THIS WITNESS": "ÜBER DIESEN ZEUGEN",
+    "Witnesses.": "Zeugen.",
+    "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Mindestens zwei unabhängige Zeugen, die jede Tide mitsignieren. Das System läuft; die ersten Zeugen werden ausgewählt.",
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Eine endgültige Tide wurde von unabhängigen Zeugen mitsigniert, die jeweils gesehen haben, dass sie dieselbe Geschichte fortsetzt."
   }
 };

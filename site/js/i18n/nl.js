@@ -2164,6 +2164,9 @@
     "WITNESSED": "BEVESTIGD",
     "FINAL": "DEFINITIEF",
     "SINCE": "SINDS",
-    "ABOUT THIS WITNESS": "OVER DEZE GETUIGE"
+    "ABOUT THIS WITNESS": "OVER DEZE GETUIGE",
+    "Witnesses.": "Getuigen.",
+    "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Minstens twee onafhankelijke getuigen die elk getij mee ondertekenen. Het systeem draait; de eerste getuigen worden gekozen.",
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Een definitief getij is mee ondertekend door onafhankelijke getuigen die elk zagen dat het dezelfde geschiedenis voortzet."
   }
 };

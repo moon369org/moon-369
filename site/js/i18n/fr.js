@@ -2166,6 +2166,9 @@
     "WITNESSED": "TÉMOIGNÉ",
     "FINAL": "DÉFINITIVE",
     "SINCE": "DEPUIS",
-    "ABOUT THIS WITNESS": "À PROPOS DE CE TÉMOIN"
+    "ABOUT THIS WITNESS": "À PROPOS DE CE TÉMOIN",
+    "Witnesses.": "Témoins.",
+    "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Au moins deux témoins indépendants qui cosignent chaque marée. Le système fonctionne ; les premiers témoins sont en cours de choix.",
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Une marée définitive a été cosignée par des témoins indépendants qui ont chacun vu qu'elle prolonge la même histoire."
   }
 };

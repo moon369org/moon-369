@@ -1962,6 +1962,9 @@
     "WITNESSED": "ATESTIGUADA",
     "FINAL": "DEFINITIVA",
     "SINCE": "DESDE",
-    "ABOUT THIS WITNESS": "SOBRE ESTE TESTIGO"
+    "ABOUT THIS WITNESS": "SOBRE ESTE TESTIGO",
+    "Witnesses.": "Testigos.",
+    "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Al menos dos testigos independientes cofirmando cada marea. El sistema funciona; se están eligiendo los primeros testigos.",
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Una marea definitiva fue cofirmada por testigos independientes que vieron que continúa la misma historia."
   }
 };

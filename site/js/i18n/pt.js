@@ -2166,6 +2166,9 @@
     "WITNESSED": "TESTEMUNHADA",
     "FINAL": "DEFINITIVA",
     "SINCE": "DESDE",
-    "ABOUT THIS WITNESS": "SOBRE ESTA TESTEMUNHA"
+    "ABOUT THIS WITNESS": "SOBRE ESTA TESTEMUNHA",
+    "Witnesses.": "Testemunhas.",
+    "At least two independent witnesses co-signing every tide. The system is live; the first witnesses are being chosen.": "Pelo menos duas testemunhas independentes a cossinar cada maré. O sistema está ativo; as primeiras testemunhas estão a ser escolhidas.",
+    "A final tide was co-signed by independent witnesses who each saw it extend the same history.": "Uma maré definitiva foi cossinada por testemunhas independentes que viram que continua a mesma história."
   }
 };
