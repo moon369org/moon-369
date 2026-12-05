@@ -11,7 +11,14 @@ can fork, backdate or quietly rewrite the history behind it.
 
 A witness never sees receipts, files or anyone's data. It sees tide hashes, and nothing else.
 
-## Run one
+## Run one on GitHub, free
+
+The quickest way: [moon369.org/witness](https://moon369.org/witness) makes your witness key in your browser and sets up a
+GitHub repository that runs the witness every 10 minutes, with nothing to install. The workflow it adds is
+[`github/moon-witness.yml`](github/moon-witness.yml); it downloads this program at a pinned commit and checks its
+SHA-256 before running it.
+
+## Run one on your own machine
 
 You need Node 18 or later and nothing else: `moon-witness.mjs` is one file with no dependencies.
 

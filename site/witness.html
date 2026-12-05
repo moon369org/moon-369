@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.moonTrack=function(n,d){try{window.va('event',{name:n,data:d||{}})}catch(e){}};</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="preload" href="/assets/fonts/syncopate-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<script>document.documentElement.classList.add('mm-js')</script>
+<title>Become a witness · Moon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Run a Moon Tideline witness on GitHub, free, in a few minutes. It checks every new tide chains onto the last one and co-signs it.">
+<link rel="canonical" href="https://moon369.org/witness">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Moon">
+<meta property="og:url" content="https://moon369.org/witness">
+<meta property="og:title" content="Become a witness · Moon">
+<meta property="og:description" content="Run a Moon Tideline witness on GitHub, free, in a few minutes. It checks every new tide chains onto the last one and co-signs it.">
+<meta property="og:image" content="https://moon369.org/assets/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Moon, over a photograph of the moon">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Become a witness · Moon">
+<meta name="twitter:description" content="Run a Moon Tideline witness on GitHub, free, in a few minutes. It checks every new tide chains onto the last one and co-signs it.">
+<meta name="twitter:image" content="https://moon369.org/assets/og/home.jpg">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0B0D">
+<meta name="apple-mobile-web-app-title" content="Moon">
+<meta name="application-name" content="Moon">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-64.png" type="image/png">
+<style>x-dc{display:none}html,body{background:#0B0B0D}html{scrollbar-width:thin;scrollbar-color:#2E3035 #0B0B0D}
+*{scrollbar-width:thin;scrollbar-color:#2E3035 transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#24262A;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#3A3B3F;background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+p,li,summary,figcaption,blockquote{text-wrap:pretty}h1,h2,h3{text-wrap:balance}
+@keyframes hdDown{from{transform:translateY(-100%)}to{transform:none}}
+header.hd-stuck{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(11,11,13,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:hdDown .38s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){header.hd-stuck{animation:none}}
+
+
+.vf-eye{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.3em;color:#8A8B8F}
+.vf-p{margin:0;max-width:680px;font-size:17px;line-height:1.65;color:#B9B6AE}
+.vf-p a,.vf-li a{color:#E9E4D8;text-decoration:underline;text-underline-offset:3px}
+.vf-h2{margin:0;font-family:'Syncopate',sans-serif;font-weight:700;font-size:clamp(18px,2vw,24px);letter-spacing:.08em}
+.vf-demos{display:flex;flex-wrap:wrap;gap:20px}.vf-demo{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:28px;border:1px solid #24262A;min-width:0;box-sizing:border-box}
+.vf-demo span{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:#8A8B8F}
+.vf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 48px}
+.vf-step{display:flex;flex-direction:column;gap:18px;min-width:0}
+.vf-n{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.24em;color:#8A8B8F}
+.vf-pre{margin:0;background:#111214;border:1px solid #24262A;padding:18px 20px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.7;color:#E9E4D8;overflow-x:auto;white-space:pre}
+.vf-tbl{border-top:1px solid #24262A;max-width:760px}
+.vf-tbl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;padding:14px 0;border-bottom:1px solid #1C1D20}
+.vf-tbl b{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:13.5px;color:#E9E4D8}
+.vf-tbl span{font-size:15px;line-height:1.55;color:#B9B6AE}
+.vf-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;border-top:1px solid #24262A;max-width:760px}
+.vf-li{padding:16px 0;border-bottom:1px solid #1C1D20;font-size:16px;line-height:1.6;color:#B9B6AE}
+.vf-li b{color:#E9E4D8;font-weight:600}
+.wp-btns{display:flex;flex-wrap:wrap;gap:12px}
+.wp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border:1px solid #E9E4D8;background:#E9E4D8;color:#0B0B0D!important;font-family:'Syncopate',sans-serif;font-weight:700;font-size:11px;letter-spacing:.24em}
+.wp-btn.ghost{background:transparent;color:#E9E4D8!important}
+.wp-sha{font-family:'JetBrains Mono',monospace!important;font-size:13px!important;word-break:break-all;color:#E9E4D8!important}
+.wt-step{display:flex;flex-direction:column;gap:18px;max-width:860px}
+.wt-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.wt-in{all:unset;box-sizing:border-box;min-height:48px;padding:0 16px;border:1px solid #2E3035;background:#111214;color:#E9E4D8;font-family:'JetBrains Mono',monospace;font-size:14px;min-width:280px;flex:1 1 280px}
+.wt-in:focus{border-color:#E9E4D8}
+.wp-btn.off{opacity:.35;cursor:not-allowed}
+.wt-err{margin:0;color:#e3a08f;font-size:15px}
+.wt-out{display:flex;flex-direction:column;gap:12px;border:1px solid #24262A;padding:20px}
+.wt-kv{display:grid;grid-template-columns:230px minmax(0,1fr) auto;gap:16px;align-items:baseline}
+.wt-kv span{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:#8A8B8F}
+.wt-kv code{font-family:'JetBrains Mono',monospace;font-size:13px;color:#E9E4D8;word-break:break-all}
+.wt-copy{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:#E9E4D8;border:1px solid #2E3035;padding:6px 10px}
+.wt-note{margin:0;font-size:14px;color:#B9B6AE}
+.wt-c{font-family:'JetBrains Mono',monospace;font-size:14px;color:#E9E4D8;background:#111214;border:1px solid #24262A;padding:2px 6px}
+.vf-p b{color:#E9E4D8;font-weight:500}
+@media (max-width:640px){.wt-kv{grid-template-columns:1fr}.wt-in{min-width:0}}
+@media (max-width:900px){.vf-grid{grid-template-columns:1fr;gap:48px}}
+@media (max-width:640px){.vf-tbl div{grid-template-columns:1fr;gap:6px}.vf-demo{padding:20px;flex:1 1 100%}}
+</style>
+
+<script src="js/preact.umd.js" defer></script>
+<script src="js/header.js" defer></script>
+<script src="/embed/moon.js" defer></script>
+<script src="js/dc-lite.js" defer></script>
+<link rel="stylesheet" href="assets/moon-motion.css">
+<script src="js/moon-motion.js" defer></script>
+<!-- page styles -->
+<style>
+body{margin:0;background:#0B0B0D}
+a{color:#E9E4D8;text-decoration:none}a:hover{color:#FFFFFF}
+.pk-a,.pk-b,.pk-f{animation-duration:1.6s;animation-iteration-count:infinite;animation-fill-mode:both}
+.pk-a{animation-name:pkA}.pk-b{animation-name:pkB}.pk-f{animation-name:pkF}
+@keyframes pkA{0%{transform:translateX(0);animation-timing-function:cubic-bezier(.45,0,.55,1)}48%,52%{transform:translateX(-30px);animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{transform:translateX(0)}}
+@keyframes pkB{0%{transform:translateX(0);animation-timing-function:cubic-bezier(.45,0,.55,1)}48%,52%{transform:translateX(30px);animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{transform:translateX(0)}}
+@keyframes pkF{0%{opacity:1;animation-timing-function:cubic-bezier(.4,0,.6,1)}36%,54%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.6,1)}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pk-a,.pk-b,.pk-f{animation:none}}
+@media (max-width: 720px){
+header > div{padding:16px 20px!important;gap:12px 16px!important}
+nav[aria-label="Main"]{gap:10px 18px!important;font-size:10px!important;letter-spacing:.18em!important}
+nav[aria-label="Main"] a{min-height:44px;display:inline-flex!important;align-items:center}
+nav[aria-label="Main"] a[style*="padding: 14px 22px"]{padding:0 14px!important}
+[style*="padding: 140px 32px"],[style*="padding: 160px 32px"],[style*="padding: 120px 32px"]{padding:72px 20px!important}
+[style*="padding: 120px 32px 140px"]{padding:56px 20px 80px!important}
+[style*="padding: 100px 32px 90px"]{padding:56px 20px 48px!important}
+[style*="padding: 64px 32px 120px"],[style*="padding: 80px 32px 120px"]{padding:40px 20px 80px!important}
+[style*="padding: 40px 32px"]{padding:32px 20px!important}
+[style*="padding: 40px 48px"]{padding:28px 22px!important}
+[style*="padding: 40px; display: flex"]{padding:24px!important;gap:24px!important}
+[style*="gap: 104px"]{gap:72px!important}
+[style*="gap: 80px"]{gap:48px!important}
+[style*="gap: 64px"]{gap:40px!important}
+[style*="gap: 56px"]{gap:36px!important}
+pre{font-size:12.5px!important}
+.mw-hint{display:block!important}
+}
+@media (max-width: 720px){
+footer > div{flex-direction:column!important;align-items:center!important;text-align:center;gap:28px!important}
+footer > div > div:first-child{align-items:center!important}
+footer > div > div:last-child{justify-content:center!important;gap:22px!important}
+footer > div > div:first-child svg{width:64px!important}
+}
+</style>
+<style id="ft-css">::selection{background:#24262A}::-moz-selection{background:#24262A}.ft{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:64px 32px 32px;display:grid;grid-template-columns:2.6fr minmax(220px,1fr);gap:48px 64px;font-family:Inter,sans-serif;box-sizing:border-box}.ft-brand{order:2;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;text-align:right}.ft-cols{order:1}.ft-base{order:3}.ft-brand p{margin:18px 0 0;font-size:14px;line-height:1.65;color:#8A8B8F;white-space:nowrap}.ft-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}.ft-h{margin:0 0 14px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.2em;color:#5E6064}.ft-col a{display:block;width:fit-content;font-size:14px;line-height:1.4;color:#A2A3A7;padding:7px 0;text-decoration:none}.ft-col a:hover{color:#E9E4D8}.ft-base{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;border-top:1px solid #1C1D20;padding-top:24px;font-size:13px;color:#5E6064}@media (max-width:860px){.ft{grid-template-columns:1fr;gap:40px;padding:48px 20px 28px}.ft-brand{order:0;justify-self:center;align-items:center;text-align:center}.ft-base{flex-direction:column;align-items:center;text-align:center}.ft-brand p{white-space:normal}.ft-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}.ft-col a{padding:10px 0}}</style>
+<script src="/js/i18n.js" defer></script>
+<script src="/js/reveal.js" defer></script>
+</head>
+<body>
+<!--snapshot--><div data-dc-snapshot="">
+<div style="background: rgb(11, 11, 13); color: rgb(233, 228, 216); font-family: Inter, sans-serif; min-height: 100vh;">
+
+<header style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
+<a href="/" aria-label="Moon home" style="display: block;">
+<svg aria-hidden="true" viewBox="-10 -10 424 120" style="width: 132px; height: 37px; display: block;">
+<path d="M4,100 V4 L48,64 L92,4 V100" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8; stroke-linejoin: bevel;"></path>
+<circle cx="172" cy="50" r="46" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8;"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 18;"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8;"></circle>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 18;"></path>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8;"></path>
+<path d="M312,100 V4 L400,96 V0" style="fill: none; stroke: rgb(233, 228, 216); stroke-width: 8; stroke-linejoin: bevel;"></path>
+</svg>
+</a>
+<nav aria-label="Main" id="mm-nav" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: Syncopate, sans-serif; font-size: 11px; letter-spacing: 0.28em;">
+<a href="/night">YOUR MOON</a>
+<a href="/uses">USES</a>
+<a href="/tideline">TIDELINE</a>
+<a href="/trust">TRUST</a>
+<a href="/api">API</a>
+<a href="/verify">VERIFY</a>
+<a href="/sign" style="padding: 14px 22px; border: 1px solid rgb(233, 228, 216); min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center;">SIGN A FILE</a>
+</nav>
+<button type="button" class="mm-burger" aria-label="Menu" aria-controls="mm-nav" aria-expanded="false"><span></span><span></span></button></div>
+</header>
+<section style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 100px 32px 80px; display: flex; flex-direction: column; gap: 28px;">
+<div class="vf-eye">TIDELINE WITNESSES</div>
+<h1 style="margin: 0px; font-family: Syncopate, sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1;">BECOME A&nbsp;WITNESS</h1>
+<p class="vf-p">A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. This one runs on GitHub, free, with nothing to install, and takes about five&nbsp;minutes&nbsp;to&nbsp;set&nbsp;up.</p>
+<p class="vf-p" style="font-size: 15px; color: rgb(138, 139, 143);">You need a free GitHub account. Your witness only ever sees one fingerprint a day, never anyone's files&nbsp;or&nbsp;receipts.</p>
+</div>
+</section>
+<section style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 56px;">
+
+<div class="wt-step"><div class="vf-n">01 · MAKE YOUR WITNESS KEY</div>
+<p class="vf-p">Pick a short name for your witness. Your key is made in this browser and never sent&nbsp;to&nbsp;Moon.</p>
+<div class="wt-row"><input class="wt-in" data-wt-name="" placeholder="your-witness-name" autocomplete="off" spellcheck="true" aria-label="Witness name"><a class="wp-btn" href="#" data-wt-make="">MAKE MY KEY</a></div>
+<p class="wt-err" data-wt-err="" hidden=""></p>
+<div class="wt-out" data-wt-keyout="" hidden="">
+<div class="wt-kv"><span>PRIVATE KEY · KEEP SECRET</span><code data-wt-priv="" translate="yes"></code><a class="wt-copy" href="#" data-wt-copy="priv">COPY</a></div>
+<p class="wt-note">You'll paste this into GitHub in step 4. Save a copy somewhere safe: Moon can't recover&nbsp;it&nbsp;for&nbsp;you.</p>
+<div class="wt-kv"><span>PUBLIC KEY</span><code data-wt-pub="" translate="yes"></code><a class="wt-copy" href="#" data-wt-copy="pub">COPY</a></div>
+<div class="wt-kv"><span>KEY ID</span><code data-wt-kid="" translate="yes"></code></div>
+</div></div>
+
+<div class="wt-step"><div class="vf-n">02 · CREATE A GITHUB REPOSITORY</div>
+<p class="vf-p">Make a new public repository and tick <b>Add a README file</b>. Then type its name&nbsp;here.</p>
+<div class="wt-row"><a class="wp-btn ghost" href="https://github.com/new?name=moon-witness&amp;visibility=public" target="_blank" rel="noopener">NEW REPOSITORY</a><input class="wt-in" data-wt-repo="" placeholder="your-username/moon-witness" autocomplete="off" spellcheck="true" aria-label="Your repository"></div>
+</div>
+
+<div class="wt-step"><div class="vf-n">03 · ADD THE WITNESS</div>
+<p class="vf-p">This opens GitHub with the witness file already written. Click <b>Commit changes</b>. The program it runs is pinned and checked by its fingerprint, so it can't change under&nbsp;you.</p>
+<div class="wt-row"><a class="wp-btn off" href="#" data-wt-workflow="" target="_blank" rel="noopener" aria-disabled="true">ADD THE WITNESS FILE</a></div>
+</div>
+
+<div class="wt-step"><div class="vf-n">04 · ADD YOUR KEY AS A SECRET</div>
+<p class="vf-p">Name it <code class="wt-c">MOON_WITNESS_KEY</code> and paste your private key from step 1 as the value. GitHub keeps it encrypted, and only your witness&nbsp;can&nbsp;use&nbsp;it.</p>
+<div class="wt-row"><a class="wp-btn off" href="#" data-wt-secret="" target="_blank" rel="noopener" aria-disabled="true">ADD THE SECRET</a></div>
+</div>
+
+<div class="wt-step"><div class="vf-n">05 · TELL MOON</div>
+<p class="vf-p">Send Moon your public key, and your witness is added to the public list. Your witness starts checking right away; its signatures count toward a final tide once&nbsp;it's&nbsp;listed.</p>
+<div class="wt-row"><a class="wp-btn off" href="#" data-wt-mail="" aria-disabled="true">EMAIL MY PUBLIC KEY</a></div>
+</div>
+
+</div>
+</section>
+<section style="border-bottom: 1px solid rgb(28, 29, 32);">
+<div style="max-width: 1280px; margin: 0px auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 28px;">
+<h2 class="vf-h2">AFTER THAT</h2>
+<ul class="vf-list">
+<li class="vf-li"><b>It runs by itself.</b> Every 10 minutes GitHub runs your witness. When a new tide appears, it checks it and co-signs it, about once&nbsp;a&nbsp;day.</li>
+<li class="vf-li"><b>Its record is public.</b> Every co-signature is committed to your repository, a history Moon can't&nbsp;edit.</li>
+<li class="vf-li"><b>If Moon ever breaks the chain,</b> your witness refuses to sign, the run fails, and GitHub emails you. Please publish what it found and email&nbsp;moon369org@proton.me.</li>
+<li class="vf-li"><b>Prefer your own machine?</b> The same witness runs anywhere with Node.js. See <a href="https://github.com/moon369org/moon-369/tree/main/witness" target="_blank" rel="noopener">the witness on GitHub</a> and <a href="/tideline#witnesses">the Tideline</a>.</li>
+</ul>
+</div>
+</section>
+<footer style="border-top: 1px solid rgb(28, 29, 32);"><canvas class="ft-glow" aria-hidden="true"></canvas>
+<nav class="ft" aria-label="Footer">
+<div class="ft-brand"><a href="/" aria-label="Moon home"><svg aria-hidden="true" viewBox="-80 -52 160 104" style="width: 64px; height: auto; display: block;"><circle cx="-30" cy="0" r="46" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 20;"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></circle><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" style="fill: none; stroke: rgb(11, 11, 13); stroke-width: 20;"></path><path d="M11.61,19.61 A46,46 0 0 1 -16.83,44.07" style="fill: none; stroke: rgb(58, 60, 65); stroke-width: 9;"></path></svg></a><p>Worldwide time, locked to the Moon.<br>Signed, checkable and open to everyone.</p></div>
+<div class="ft-cols"><div class="ft-col"><div class="ft-h">MAKE</div><a href="/app">Moon app</a><a href="/m">Moonmark</a><a href="/tickets">Tickets</a><a href="/passes">Passes</a><a href="/stays">Stays</a><a href="/night">Your Moon</a><a href="/sky-check">Sky Check</a><a href="/calendar">Calendar</a><a href="/eclipses">Eclipses</a><a href="/full-moon">Full moons</a><a href="/field">Field Log</a></div><div class="ft-col"><div class="ft-h">PROVE</div><a href="/sign">Sign a file</a><a href="/verify">Verify a file</a><a href="/notarize">Notarize</a><a href="/certificate">Certificates</a><a href="/tideline">Tideline</a><a href="/audit">Audit</a><a href="/evidence">Evidence</a><a href="/custody">Chain of custody</a><a href="/reseal">Re-seal</a></div><div class="ft-col"><div class="ft-h">BUILD</div><a href="/api">API</a><a href="/examples">Examples</a><a href="/widgets">Widgets</a><a href="/verified">Verified badge</a><a href="/guides">Guides</a><a href="/uses">Uses</a><a href="/status">Status</a></div><div class="ft-col"><div class="ft-h">LEARN</div><a href="/trust">Trust</a><a href="/see">See it work</a><a href="/quantum">Quantum</a><a href="/quantum-check">Quantum check</a><a href="/whitepaper">Whitepaper</a><a href="/press">Press</a><a href="/#faq">FAQ</a></div></div>
+<div class="ft-base"><span>Moon · The new standard for time</span><a href="https://x.com/M00N_369" target="_blank" rel="noopener" aria-label="Moon on X" style="display: inline-flex; align-items: center; gap: 8px; color: rgb(138, 139, 143); text-decoration: none;"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>@M00N_369</a><span>Open source under the MIT license</span></div>
+</nav>
+</footer>
+
+</div>
+</div><!--/snapshot-->
+<template data-dc>
+<div style="background: #0B0B0D; color: #E9E4D8; font-family: 'Inter', sans-serif; min-height: 100vh">
+
+<header style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
+<a href="/" aria-label="Moon home" style="display: block">
+<svg aria-hidden="true" viewBox="-10 -10 424 120" style="width: 132px; height: 37px; display: block">
+<path d="M4,100 V4 L48,64 L92,4 V100" style="fill: none; stroke: #E9E4D8; stroke-width: 8; stroke-linejoin: bevel"></path>
+<circle cx="172" cy="50" r="46" style="fill: none; stroke: #E9E4D8; stroke-width: 8"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: #0B0B0D; stroke-width: 18"></circle>
+<circle cx="232" cy="50" r="46" style="fill: none; stroke: #E9E4D8; stroke-width: 8"></circle>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: #0B0B0D; stroke-width: 18"></path>
+<path d="M211.91,72.87 A46,46 0 0 1 188.65,92.88" style="fill: none; stroke: #E9E4D8; stroke-width: 8"></path>
+<path d="M312,100 V4 L400,96 V0" style="fill: none; stroke: #E9E4D8; stroke-width: 8; stroke-linejoin: bevel"></path>
+</svg>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-family: 'Syncopate', sans-serif; font-size: 11px; letter-spacing: 0.28em">
+<a href="/night">YOUR MOON</a>
+<a href="/uses">USES</a>
+<a href="/tideline">TIDELINE</a>
+<a href="/trust">TRUST</a>
+<a href="/api">API</a>
+<a href="/verify">VERIFY</a>
+<a href="/sign" style="padding: 14px 22px; border: 1px solid #E9E4D8; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center">SIGN A FILE</a>
+</nav>
+</div>
+</header>
+<section style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 100px 32px 80px; display: flex; flex-direction: column; gap: 28px">
+<div class="vf-eye">TIDELINE WITNESSES</div>
+<h1 style="margin: 0; font-family: 'Syncopate', sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 64px); letter-spacing: 0.08em; line-height: 1.1">BECOME A&nbsp;WITNESS</h1>
+<p class="vf-p">A witness checks that every new tide chains onto the last one, then co-signs it. Once two have, not even Moon can rewrite that history. This one runs on GitHub, free, with nothing to install, and takes about five&nbsp;minutes&nbsp;to&nbsp;set&nbsp;up.</p>
+<p class="vf-p" style="font-size:15px;color:#8A8B8F">You need a free GitHub account. Your witness only ever sees one fingerprint a day, never anyone's files&nbsp;or&nbsp;receipts.</p>
+</div>
+</section>
+<section style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 56px">
+
+<div class="wt-step"><div class="vf-n">01 · MAKE YOUR WITNESS KEY</div>
+<p class="vf-p">Pick a short name for your witness. Your key is made in this browser and never sent&nbsp;to&nbsp;Moon.</p>
+<div class="wt-row"><input class="wt-in" data-wt-name placeholder="your-witness-name" autocomplete="off" spellcheck="false" aria-label="Witness name"><a class="wp-btn" href="#" data-wt-make>MAKE MY KEY</a></div>
+<p class="wt-err" data-wt-err hidden></p>
+<div class="wt-out" data-wt-keyout hidden>
+<div class="wt-kv"><span>PRIVATE KEY · KEEP SECRET</span><code data-wt-priv translate="no"></code><a class="wt-copy" href="#" data-wt-copy="priv">COPY</a></div>
+<p class="wt-note">You'll paste this into GitHub in step 4. Save a copy somewhere safe: Moon can't recover&nbsp;it&nbsp;for&nbsp;you.</p>
+<div class="wt-kv"><span>PUBLIC KEY</span><code data-wt-pub translate="no"></code><a class="wt-copy" href="#" data-wt-copy="pub">COPY</a></div>
+<div class="wt-kv"><span>KEY ID</span><code data-wt-kid translate="no"></code></div>
+</div></div>
+
+<div class="wt-step"><div class="vf-n">02 · CREATE A GITHUB REPOSITORY</div>
+<p class="vf-p">Make a new public repository and tick <b>Add a README file</b>. Then type its name&nbsp;here.</p>
+<div class="wt-row"><a class="wp-btn ghost" href="https://github.com/new?name=moon-witness&amp;visibility=public" target="_blank" rel="noopener">NEW REPOSITORY</a><input class="wt-in" data-wt-repo placeholder="your-username/moon-witness" autocomplete="off" spellcheck="false" aria-label="Your repository"></div>
+</div>
+
+<div class="wt-step"><div class="vf-n">03 · ADD THE WITNESS</div>
+<p class="vf-p">This opens GitHub with the witness file already written. Click <b>Commit changes</b>. The program it runs is pinned and checked by its fingerprint, so it can't change under&nbsp;you.</p>
+<div class="wt-row"><a class="wp-btn off" href="#" data-wt-workflow target="_blank" rel="noopener" aria-disabled="true">ADD THE WITNESS FILE</a></div>
+</div>
+
+<div class="wt-step"><div class="vf-n">04 · ADD YOUR KEY AS A SECRET</div>
+<p class="vf-p">Name it <code class="wt-c">MOON_WITNESS_KEY</code> and paste your private key from step 1 as the value. GitHub keeps it encrypted, and only your witness&nbsp;can&nbsp;use&nbsp;it.</p>
+<div class="wt-row"><a class="wp-btn off" href="#" data-wt-secret target="_blank" rel="noopener" aria-disabled="true">ADD THE SECRET</a></div>
+</div>
+
+<div class="wt-step"><div class="vf-n">05 · TELL MOON</div>
+<p class="vf-p">Send Moon your public key, and your witness is added to the public list. Your witness starts checking right away; its signatures count toward a final tide once&nbsp;it's&nbsp;listed.</p>
+<div class="wt-row"><a class="wp-btn off" href="#" data-wt-mail aria-disabled="true">EMAIL MY PUBLIC KEY</a></div>
+</div>
+
+</div>
+</section>
+<section style="border-bottom: 1px solid #1C1D20">
+<div style="max-width: 1280px; margin: 0 auto; padding: 80px 32px; display: flex; flex-direction: column; gap: 28px">
+<h2 class="vf-h2">AFTER THAT</h2>
+<ul class="vf-list">
+<li class="vf-li"><b>It runs by itself.</b> Every 10 minutes GitHub runs your witness. When a new tide appears, it checks it and co-signs it, about once&nbsp;a&nbsp;day.</li>
+<li class="vf-li"><b>Its record is public.</b> Every co-signature is committed to your repository, a history Moon can't&nbsp;edit.</li>
+<li class="vf-li"><b>If Moon ever breaks the chain,</b> your witness refuses to sign, the run fails, and GitHub emails you. Please publish what it found and email&nbsp;moon369org@proton.me.</li>
+<li class="vf-li"><b>Prefer your own machine?</b> The same witness runs anywhere with Node.js. See <a href="https://github.com/moon369org/moon-369/tree/main/witness" target="_blank" rel="noopener">the witness on GitHub</a> and <a href="/tideline#witnesses">the Tideline</a>.</li>
+</ul>
+</div>
+</section>
+<footer style="border-top: 1px solid #1C1D20"><canvas class="ft-glow" aria-hidden="true"></canvas>
+<nav class="ft" aria-label="Footer">
+<div class="ft-brand"><a href="/" aria-label="Moon home"><svg aria-hidden="true" viewBox="-80 -52 160 104" style="width: 64px; height: auto; display: block"><circle cx="-30" cy="0" r="46" style="fill: none; stroke: #3A3C41; stroke-width: 9"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: #0B0B0D; stroke-width: 20"></circle><circle cx="30" cy="0" r="46" style="fill: none; stroke: #3A3C41; stroke-width: 9"></circle><path d="M9.91,22.87 A46,46 0 0 1 -13.35,42.88" style="fill: none; stroke: #0B0B0D; stroke-width: 20"></path><path d="M11.61,19.61 A46,46 0 0 1 -16.83,44.07" style="fill: none; stroke: #3A3C41; stroke-width: 9"></path></svg></a><p>Worldwide time, locked to the Moon.<br>Signed, checkable and open to everyone.</p></div>
+<div class="ft-cols"><div class="ft-col"><div class="ft-h">MAKE</div><a href="/app">Moon app</a><a href="/m">Moonmark</a><a href="/tickets">Tickets</a><a href="/passes">Passes</a><a href="/stays">Stays</a><a href="/night">Your Moon</a><a href="/sky-check">Sky Check</a><a href="/calendar">Calendar</a><a href="/eclipses">Eclipses</a><a href="/full-moon">Full moons</a><a href="/field">Field Log</a></div><div class="ft-col"><div class="ft-h">PROVE</div><a href="/sign">Sign a file</a><a href="/verify">Verify a file</a><a href="/notarize">Notarize</a><a href="/certificate">Certificates</a><a href="/tideline">Tideline</a><a href="/audit">Audit</a><a href="/evidence">Evidence</a><a href="/custody">Chain of custody</a><a href="/reseal">Re-seal</a></div><div class="ft-col"><div class="ft-h">BUILD</div><a href="/api">API</a><a href="/examples">Examples</a><a href="/widgets">Widgets</a><a href="/verified">Verified badge</a><a href="/guides">Guides</a><a href="/uses">Uses</a><a href="/status">Status</a></div><div class="ft-col"><div class="ft-h">LEARN</div><a href="/trust">Trust</a><a href="/see">See it work</a><a href="/quantum">Quantum</a><a href="/quantum-check">Quantum check</a><a href="/whitepaper">Whitepaper</a><a href="/press">Press</a><a href="/#faq">FAQ</a></div></div>
+<div class="ft-base"><span>Moon · The new standard for time</span><a href="https://x.com/M00N_369" target="_blank" rel="noopener" aria-label="Moon on X" style="display: inline-flex; align-items: center; gap: 8px; color: #8A8B8F; text-decoration: none"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@M00N_369</a><span>Open source under the MIT license</span></div>
+</nav>
+</footer>
+
+</div>
+</template>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+<script src="js/witness.js" defer></script>
+<script src="js/footglow.js" defer></script>
+</body>
+</html>

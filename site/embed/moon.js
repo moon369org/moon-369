@@ -347,7 +347,8 @@
       var icon = checking ? '<span class="sp" aria-hidden="true"></span>'
         : ok ? '<span class="ck" aria-hidden="true"></span>' : '<span class="x" aria-hidden="true">✕</span>';
       var label = ok ? 'VERIFIED BY MOON' : checking ? 'MOON' : state === 'error' ? 'NOT CHECKED' : 'NOT VERIFIED';
-      var title = ok ? 'Verified by Moon: this existed by ' + mark + ' (Moon time). Open the receipt.' : checking ? 'Moon is checking this receipt' : state === 'error' ? 'Moon could not be reached to check this receipt' : 'This receipt does not verify' + (why ? ' (' + why + ')' : '');
+      var edOnly = ok && r && !(r.pq && r.pq.signature);
+      var title = ok ? 'Verified by Moon: this existed by ' + mark + ' (Moon time).' + (edOnly ? ' Checked with Ed25519 only: the post-quantum signature is in the full receipt.' : '') + ' Open the receipt.' : checking ? 'Moon is checking this receipt' : state === 'error' ? 'Moon could not be reached to check this receipt' : 'This receipt does not verify' + (why ? ' (' + why + ')' : '');
       var href = ok && r ? (this.getAttribute('link') || linkFromReceipt(r)) : '';
       this.shadowRoot.innerHTML = '<style>:host{display:inline-block;vertical-align:middle;max-width:100%}a,span.b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:9px;padding:7px 13px 7px 9px;border-radius:999px;background:' + bg + ';color:' + fg + ';border:1px solid ' + ln + ';font:700 10px/1 ' + HEAD + ';letter-spacing:.16em;white-space:nowrap}a{cursor:pointer}a:focus-visible{outline:2px solid ' + fg + ';outline-offset:2px}' +
         '.mm{font:400 11.5px/1 ' + MONO + ';letter-spacing:.02em;color:' + dim + '}.ck{width:13px;height:13px;border-radius:50%;background:' + C.ok + ';position:relative;flex:none}.ck::after{content:"";position:absolute;left:4.2px;top:1.8px;width:3px;height:6.5px;border:solid ' + C.bg + ';border-width:0 1.7px 1.7px 0;transform:rotate(45deg)}' +

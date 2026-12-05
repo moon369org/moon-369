@@ -198,7 +198,7 @@
       '<div class="mk-sig-p" data-mk-p>Moon signed this file fingerprint at this exact moment' + (nb ? ', after a public drand beacon that proves it couldn&#39;t have been signed any&nbsp;earlier' : '') + '. Checking the signature now.</div>' +
       '<div class="mk-sig-r"><span>SHA-256</span><b title="' + rc.sha256 + '">' + short + '</b></div>' +
       '<div class="mk-sig-r"><span>KEY</span><b>' + rc.key_id + ' · Ed25519</b></div>' +
-      (rc.pq ? '<div class="mk-sig-r"><span>POST-QUANTUM</span><b>' + esc(rc.pq.alg) + ' · in the saved receipt</b></div>' : '') +
+      (rc.pq ? '<div class="mk-sig-r"><span>CHECKED HERE</span><b>' + (rc.pq.signature ? 'Ed25519 and ' + esc(rc.pq.alg) : 'Ed25519 only · ' + esc(rc.pq.alg) + ' is in the saved receipt') + '</b></div>' : '') +
       (nb ? '<div class="mk-sig-r"><span style="display:inline-flex;align-items:center">NOT BEFORE<span class="mi"><button type="button" class="mi-b" aria-label="What NOT BEFORE means" aria-expanded="false" aria-describedby="mi-nb">i</button><span role="tooltip" id="mi-nb" class="mi-t">drand is public randomness from the League of Entropy, independent organizations including Cloudflare. A new value every 3 seconds that no one can predict. This receipt includes one, so it couldn&#39;t have been signed before that value existed.</span></span></span><b title="drand quicknet round ' + nb + '">' + roundUtc(nb) + '</b></div>' : '') +
       '<div class="mk-sig-acts"><label class="mk-sig-btn">VERIFY A FILE<input type="file" data-mk-file></label>' +
       '<a class="mk-sig-btn" href="' + href + '" download="' + rc.moonmark.replace(/[^0-9.]+/g, '_') + '.moonmark.json">SAVE RECEIPT</a></div>' +
