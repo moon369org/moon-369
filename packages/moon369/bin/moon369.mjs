@@ -3,21 +3,22 @@
 //   npx moon369 now                          the current Moonmark
 //   npx moon369 sign <files...>               sign files; writes <file>.moonmark.json and prints each proof link
 //   npx moon369 sign --text "any text"        sign text exactly as given
+//   npx moon369 watch <folder> [--every 5]    seal every new or changed file in the folder, in batches, until stopped
 //   npx moon369 verify <file> [receipt]       check a file against its receipt (default <file>.moonmark.json)
 //   npx moon369 audit [--mirror dir] [--from lune]  check the whole Tideline yourself; optionally keep a copy
 // Options: --key <api key> (or MOON_KEY), --label <text>, --json. MOON_API changes the API base.
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readFile, writeFile, stat, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, stat, mkdir, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { moonmark, verify, fetchKeys, auditTideline, tideBytes } from '../dist/index.js';
+import { moonmark, verify, fetchKeys, auditTideline, tideBytes, sealMany, createSealer } from '../dist/index.js';
 
 const API = (process.env.MOON_API || 'https://api.moon369.org').replace(/\/$/, '');
 const argv = process.argv.slice(2);
 const flag = (k) => { const i = argv.indexOf('--' + k); if (i < 0) return undefined; const v = argv[i + 1]; argv.splice(i, 2); return v; };
 const bool = (k) => { const i = argv.indexOf('--' + k); if (i < 0) return false; argv.splice(i, 1); return true; };
 const cmd = argv.shift();
-const mirror = flag('mirror'), from = flag('from');
+const mirror = flag('mirror'), from = flag('from'), every = Number(flag('every') || 5);
 const key = flag('key') || process.env.MOON_KEY, label = flag('label'), text = flag('text'), asJson = bool('json');
 const die = (m, code = 1) => { console.error(m); process.exit(code); };
 
@@ -40,15 +41,60 @@ if (cmd === 'now') {
     const sha = createHash('sha256').update(text, 'utf8').digest('hex'), b = await sign(sha, label);
     out.push({ text: true, sha256: sha, moonmark: b.receipt.moonmark, signed_url: b.signed_url, receipt: b.receipt });
   }
-  for (const f of argv) {
-    const st = await stat(f).catch(() => null);
-    if (!st || !st.isFile()) die(`Not a file: ${f}`, 2);
+  for (const f of argv) { const st = await stat(f).catch(() => null); if (!st || !st.isFile()) die(`Not a file: ${f}`, 2); }
+  if (key && argv.length > 1) {
+    // With a key, many files go to Moon as one batch: one request, one signature, a v5 receipt for each file.
+    const shas = [];
+    for (const f of argv) shas.push(await shaFile(f));
+    const rs = await sealMany(shas, { key, api: API, label: label || `${argv.length} files` }).catch((e) => die(e.message));
+    for (const [i, f] of argv.entries()) {
+      await writeFile(f + '.moonmark.json', JSON.stringify(rs[i], null, 2) + '\n');
+      out.push({ file: f, sha256: shas[i], moonmark: rs[i].moonmark, signed_url: 'https://moon369.org/verify', receipt: rs[i] });
+    }
+    if (!asJson) console.log(`Sealed ${argv.length} files in one batch.`);
+  } else for (const f of argv) {
     const sha = await shaFile(f), b = await sign(sha, label ? `${label} ${basename(f)}` : basename(f));
     await writeFile(f + '.moonmark.json', JSON.stringify(b.receipt, null, 2) + '\n');
     out.push({ file: f, sha256: sha, moonmark: b.receipt.moonmark, signed_url: b.signed_url, receipt: b.receipt });
   }
   if (asJson) console.log(JSON.stringify(out, null, 2));
   else for (const o of out) console.log(`${o.file ?? 'text'}  ${o.moonmark.slice(0, 19)}  ${o.signed_url}${o.file ? `\n  receipt: ${o.file}.moonmark.json` : `\n  receipt: ${JSON.stringify(o.receipt)}`}`);
+} else if (cmd === 'watch') {
+  // Seal every new or changed file under a folder, in batches, until stopped. Receipts go next to each file.
+  const dir = argv[0];
+  if (!dir) die('Usage: moon369 watch <folder> [--every 5]   (needs --key or MOON_KEY)', 2);
+  if (!key) die('watch seals in batches, which needs an API key: --key <key> or MOON_KEY. Get one: https://moon369.org/api#key', 2);
+  const st0 = await stat(dir).catch(() => null);
+  if (!st0 || !st0.isDirectory()) die(`Not a folder: ${dir}`, 2);
+  const sealer = createSealer({ key, api: API, label: label || `watch ${basename(dir)}`, maxItems: 10000, maxWaitMs: 1000 });
+  const seen = new Map();   // path -> "size:mtime" already sealed or in flight
+  const files = async (d) => {
+    const out = [];
+    for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+      if (e.name.startsWith('.')) continue;
+      if (e.isDirectory()) out.push(...await files(join(d, e.name)));
+      else if (e.isFile() && !e.name.endsWith('.moonmark.json')) out.push(join(d, e.name));
+    }
+    return out;
+  };
+  const sealed = async (f, sha) => { try { const r = JSON.parse(await readFile(f + '.moonmark.json', 'utf8')); return r && r.sha256 === sha; } catch { return false; } };
+  let total = 0;
+  const scan = async () => {
+    for (const f of await files(dir)) {
+      const st = await stat(f).catch(() => null); if (!st) continue;
+      const tag = st.size + ':' + st.mtimeMs; if (seen.get(f) === tag) continue;
+      seen.set(f, tag);
+      const sha = await shaFile(f).catch(() => null); if (!sha || await sealed(f, sha)) continue;
+      sealer.seal(sha).then(async (r) => {
+        await writeFile(f + '.moonmark.json', JSON.stringify(r, null, 2) + '\n'); total++;
+        if (!asJson) console.log(`sealed  ${r.moonmark.slice(0, 19)}  ${f}`); else console.log(JSON.stringify({ file: f, sha256: sha, moonmark: r.moonmark }));
+      }, (e) => { seen.delete(f); console.error(`could not seal ${f}: ${e.message}`); });
+    }
+  };
+  if (!asJson) console.log(`Watching ${dir}. New and changed files are sealed in batches. Ctrl+C to stop.`);
+  const stop = async () => { await sealer.close(); if (!asJson) console.log(`\nStopped. ${total} files sealed.`); process.exit(0); };
+  process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  for (;;) { await scan().catch((e) => console.error(e.message)); await new Promise((r) => setTimeout(r, Math.max(1, every) * 1000)); }
 } else if (cmd === 'verify') {
   const [f, rf] = argv;
   if (!f) die('Usage: moon369 verify <file> [receipt.json]', 2);
@@ -81,6 +127,6 @@ if (cmd === 'now') {
   }
   process.exit(rep.ok ? 0 : 1);
 } else {
-  console.log('moon369: Moon time and signed Moonmarks\n  moon369 now\n  moon369 sign <files...>  |  moon369 sign --text "..."\n  moon369 verify <file> [receipt.json]\n  moon369 audit [--mirror <dir>] [--from <lune>]\nOptions: --key <api key> (or MOON_KEY), --label <text>, --json   Docs: https://moon369.org/api');
+  console.log('moon369: Moon time and signed Moonmarks\n  moon369 now\n  moon369 sign <files...>  |  moon369 sign --text "..."\n  moon369 watch <folder> [--every 5]\n  moon369 verify <file> [receipt.json]\n  moon369 audit [--mirror <dir>] [--from <lune>]\nOptions: --key <api key> (or MOON_KEY), --label <text>, --json   Docs: https://moon369.org/api');
   process.exit(cmd ? 2 : 0);
 }

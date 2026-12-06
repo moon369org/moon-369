@@ -27,12 +27,13 @@ moonPhase();                      // { phase: 0.21, illumination: 0.257, name: '
 npx moon369 now                         # the current Moonmark
 npx moon369 sign dist/app.zip model.bin   # sign files: writes <file>.moonmark.json, prints each proof link
 npx moon369 sign --text "We agree to the terms."
+npx moon369 watch ./contracts --key $MOON_KEY   # seal every new or changed file, in batches, until stopped
 npx moon369 verify dist/app.zip           # VALID: app.zip existed at Moonmark ...
 npx moon369 audit                         # re-check every tide in the Tideline from scratch
 npx moon369 audit --mirror ./tideline     # ...and keep your own copy, with Bitcoin proofs
 ```
 
-Only SHA-256 fingerprints are sent. `--key` (or `MOON_KEY`) registers under your verified name and lifts the rate limit; `--label` adds a label; `--json` prints machine-readable output. `verify` also reads the GitHub Action's `moon-receipts.json`. `audit` trusts nothing but Moon's public keys: it rebuilds each tide's Merkle root, checks both signatures and the chain, and exits 1 on any problem. In code: `auditTideline({ keys: await fetchKeys() })`. More: https://moon369.org/audit
+Only SHA-256 fingerprints are sent. With a key, `sign` sends several files as one batch. `--key` (or `MOON_KEY`) registers under your verified name and lifts the rate limit; `--label` adds a label; `--json` prints machine-readable output. `verify` also reads the GitHub Action's `moon-receipts.json`. `audit` trusts nothing but Moon's public keys: it rebuilds each tide's Merkle root, checks both signatures and the chain, and exits 1 on any problem. In code: `auditTideline({ keys: await fetchKeys() })`. More: https://moon369.org/audit
 
 ## The live moon
 
@@ -67,6 +68,22 @@ With `keys` passed in, verification is fully offline. Without them, `verify` fet
 Every receipt also carries the latest round of [drand](https://drand.love) quicknet, public randomness from the League of Entropy that no one can know in advance. `verify` checks it against drand's public key and returns `not_before`: the earliest moment the receipt could have been signed.
 
 Receipts are hybrid: signed with Ed25519 and with ML-DSA, NIST's post-quantum standard (ML-DSA-65 in v3 receipts, ML-DSA-87 in v4, the parameter set NSA's CNSA 2.0 requires). `verify` checks both and returns `post_quantum: true`. Every receipt version Moon has issued stays verifiable.
+
+## Sealing in batches
+
+Seal files one at a time in your code; the sealer gathers them, builds one Merkle tree on your machine and asks Moon to sign only its root. Every file still gets its own receipt (`moonmark-receipt/5`), checked offline by `verify` like any other. One request covers any number of files.
+
+```js
+import { createSealer, sealMany } from 'moon369';
+
+const moon = createSealer({ key: process.env.MOON_KEY });   // sends a batch every 10,000 files or every second
+const receipt = await moon.sealContent(fileBytes);          // or moon.seal(sha256Hex)
+await moon.close();                                          // send whatever is waiting
+
+const receipts = await sealMany(listOfSha256s, { key });     // or seal a list in one go
+```
+
+A v5 receipt holds the file's fingerprint, its place in the batch (`batch: { root, size, index, proof }`) and the receipt Moon signed over the batch (`sealed`). `verify` checks the proof, that the batch is exactly what Moon signed, and both of Moon's signatures.
 
 ## Signed responses
 

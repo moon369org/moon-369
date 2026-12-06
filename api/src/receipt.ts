@@ -8,6 +8,7 @@
 //                       beacon when available. A full v3 receipt needs both signatures to check out,
 //                       so it can't be forged unless both algorithms are broken.
 //   moonmark-receipt/4  the same with ML-DSA-87 (FIPS 204 level 5, the parameter set NSA's CNSA 2.0 requires).
+import { leafHash, fromHex, verifyInclusion } from './merkle.js';
 import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from 'node:crypto';
 import { ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { verifyBeacon, roundTimeNs, BEACON_NETWORK, QUICKNET, type Beacon, type Chain } from './beacon.js';
@@ -16,7 +17,18 @@ export const RECEIPT_V1 = 'moonmark-receipt/1';
 export const RECEIPT_V2 = 'moonmark-receipt/2';
 export const RECEIPT_V3 = 'moonmark-receipt/3';
 export const RECEIPT_V4 = 'moonmark-receipt/4';
+/**
+ * v5: a batch receipt. Moon signs one v4 receipt over a batch commitment (a Merkle root of many
+ * fingerprints and the batch size); each file's v5 receipt carries that signed receipt and a short
+ * inclusion proof. One signature covers millions of files.
+ */
+export const RECEIPT_V5 = 'moonmark-receipt/5';
+export const BATCH_V1 = 'moon-batch/1';
 export const RECEIPT_VERSIONS = [RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4] as const;
+/** Every version /v1/verify accepts. */
+export const RECEIPTS_ACCEPTED = [...RECEIPT_VERSIONS, RECEIPT_V5] as const;
+/** Largest batch Moon signs: 2^32 files. A proof is then at most 32 hashes. */
+export const MAX_BATCH = 2 ** 32;
 export const RECEIPT_VERSION = RECEIPT_V4;
 /** v3's post-quantum algorithm. */
 export const PQ_ALG = 'ML-DSA-65';
@@ -53,6 +65,17 @@ export interface Receipt {
   signature: string;   // base64url Ed25519 signature over signedBytes(...)
 }
 
+export interface BatchPart { root: string; size: number; index: number; proof: string[] }
+/** One file's receipt from a batch. `sealed` is the v4 receipt Moon signed over the batch commitment. */
+export interface BatchReceipt {
+  receipt: typeof RECEIPT_V5;
+  sha256: string;      // this file's fingerprint
+  moonmark: string;    // the same moment as sealed.moonmark
+  unix_ns: string;     // the same moment as sealed.unix_ns
+  batch: BatchPart;
+  sealed: Receipt;
+}
+
 export interface PublicKeyInfo { key_id: string; alg: 'Ed25519' | PqAlg; public_key: string; status: 'active' | 'retired' }
 
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -71,6 +94,14 @@ export function signedBytes(r: Omit<Receipt, 'signature'>): Buffer {
   if (r.receipt === RECEIPT_V4) lines.push(`ml-dsa-87:${r.pq!.key_id}`);
   return Buffer.from(lines.join('\n'), 'utf8');
 }
+
+/** The fingerprint Moon signs for a batch: SHA-256 of "moon-batch/1", "root:<hex>", "size:<n>" joined by newlines. */
+export const batchCommitment = (root: string, size: number): string =>
+  createHash('sha256').update([BATCH_V1, 'root:' + root, 'size:' + size].join('\n'), 'utf8').digest('hex');
+
+/** Turn Moon's receipt for a batch into one file's v5 receipt. */
+export const batchReceipt = (sealed: Receipt, sha256: string, batch: BatchPart): BatchReceipt =>
+  ({ receipt: RECEIPT_V5, sha256, moonmark: sealed.moonmark, unix_ns: sealed.unix_ns, batch, sealed });
 
 const rawPublic = (k: KeyObject) => Buffer.from(k.export({ format: 'jwk' }).x as string, 'base64url');
 const sha16 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -149,6 +180,8 @@ export class Signer {
 
 export type VerifyOut = {
   valid: boolean; reason?: string; not_before_unix_ns?: string; beacon_round?: number;
+  /** v5: where this file sits in its batch. */
+  batch?: { root: string; size: number; index: number };
   /** v3, v4: true when the post-quantum signature was present and checked. A v3 receipt without it (as in a short link) is checked with Ed25519 only. */
   post_quantum?: boolean;
 };
@@ -166,6 +199,7 @@ export function verifySignedBytes(bytes: Uint8Array, sig: { key_id: string; sign
 export function verifyReceipt(r: unknown, keys: Record<string, string>, chain: Chain = QUICKNET): VerifyOut {
   const x = r as Partial<Receipt> | null;
   if (!x || typeof x !== 'object') return { valid: false, reason: 'not_a_receipt' };
+  if ((x.receipt as string) === RECEIPT_V5) return verifyBatchReceipt(r as BatchReceipt, keys, chain);
   if (!RECEIPT_VERSIONS.includes(x.receipt as never)) return { valid: false, reason: 'unknown_version' };
   if (!isSha256Hex(x.sha256) || typeof x.moonmark !== 'string' || typeof x.unix_ns !== 'string' || !/^-?\d+$/.test(x.unix_ns) || typeof x.key_id !== 'string' || typeof x.signature !== 'string')
     return { valid: false, reason: 'malformed' };
@@ -206,4 +240,20 @@ export function verifyReceipt(r: unknown, keys: Record<string, string>, chain: C
   const nb = roundTimeNs(body.beacon.round, chain);
   if (BigInt(x.unix_ns) + BEACON_SKEW_NS < nb) return { valid: false, reason: 'beacon_after_moment' };
   return { valid: true, not_before_unix_ns: nb.toString(), beacon_round: body.beacon.round, ...pqOut };
+}
+
+/** Check a v5 batch receipt: the file is in the batch, the batch is what Moon signed, and Moon's signatures hold. */
+export function verifyBatchReceipt(r: BatchReceipt, keys: Record<string, string>, chain: Chain = QUICKNET): VerifyOut {
+  const b = r.batch, s = r.sealed;
+  if (!isSha256Hex(r.sha256) || typeof r.moonmark !== 'string' || typeof r.unix_ns !== 'string' || !b || typeof b !== 'object' || !s || typeof s !== 'object')
+    return { valid: false, reason: 'malformed' };
+  if (!isSha256Hex(b.root) || !Number.isSafeInteger(b.size) || b.size < 1 || b.size > MAX_BATCH || !Number.isSafeInteger(b.index) || b.index < 0 || b.index >= b.size ||
+      !Array.isArray(b.proof) || b.proof.length > 64 || !b.proof.every(isSha256Hex))
+    return { valid: false, reason: 'malformed' };
+  if ((s.receipt as string) === RECEIPT_V5) return { valid: false, reason: 'malformed' };
+  if (s.moonmark !== r.moonmark || s.unix_ns !== r.unix_ns) return { valid: false, reason: 'moonmark_mismatch' };
+  if (!verifyInclusion(leafHash(fromHex(r.sha256)), b.index, b.size, b.proof, b.root)) return { valid: false, reason: 'not_in_batch' };
+  if (s.sha256 !== batchCommitment(b.root, b.size)) return { valid: false, reason: 'not_in_batch' };
+  const out = verifyReceipt(s, keys, chain);
+  return out.valid ? { ...out, batch: { root: b.root, size: b.size, index: b.index } } : out;
 }

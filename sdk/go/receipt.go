@@ -29,7 +29,18 @@ type Receipt struct {
 	KeyID     string  `json:"key_id"`
 	Beacon    *Beacon `json:"beacon,omitempty"`
 	PQ        *PQ     `json:"pq,omitempty"`
-	Signature string  `json:"signature"`
+	Signature string  `json:"signature,omitempty"`
+	// V5 only: where this file sits in its batch, and the receipt Moon signed over the batch.
+	Batch  *Batch   `json:"batch,omitempty"`
+	Sealed *Receipt `json:"sealed,omitempty"`
+}
+
+// Batch is a v5 receipt's place in its batch: a Merkle root over every file's fingerprint, and this file's proof.
+type Batch struct {
+	Root  string   `json:"root"`
+	Size  int64    `json:"size"`
+	Index int64    `json:"index"`
+	Proof []string `json:"proof"`
 }
 
 // Beacon is the drand quicknet round Moon had seen when it signed.
@@ -51,12 +62,14 @@ type Keys map[string]string
 
 // Result of Verify. When Valid is false, Reason is one of the npm package's reasons.
 type Result struct {
-	Valid          bool
-	Reason         string
-	Moonmark       string
-	UnixNs         *big.Int
-	KeyID          string
-	PostQuantum    *bool
+	Valid       bool
+	Reason      string
+	Moonmark    string
+	UnixNs      *big.Int
+	KeyID       string
+	PostQuantum *bool
+	// Batch is set for a v5 receipt: the batch's root, its size and this file's index.
+	Batch          *Batch
 	NotBeforeNs    *big.Int
 	NotBeforeRound int64
 }
@@ -67,6 +80,10 @@ const (
 	V3 = "moonmark-receipt/3"
 	// V4 receipts are signed with Ed25519 and ML-DSA-87 (the parameter set NSA's CNSA 2.0 requires).
 	V4 = "moonmark-receipt/4"
+	// V5 is one file's receipt from a batch: Moon signed one V4 receipt over the batch commitment.
+	V5 = "moonmark-receipt/5"
+	// BatchV1 starts the bytes of a batch commitment.
+	BatchV1 = "moon-batch/1"
 	// KeysURL lists Moon's public keys.
 	KeysURL = "https://api.moon369.org/v1/keys"
 )
@@ -171,6 +188,9 @@ func Verify(r *Receipt, keys Keys, options ...Option) Result {
 	bad := func(reason string) Result { return Result{Reason: reason} }
 	if r == nil {
 		return bad("not_a_receipt")
+	}
+	if r.Receipt == V5 {
+		return verifyBatch(r, keys, options...)
 	}
 	if r.Receipt != V1 && r.Receipt != V2 && r.Receipt != V3 && r.Receipt != V4 {
 		return bad("unknown_version")
@@ -277,4 +297,94 @@ func verifyPQ(alg string, pub, msg, sig []byte) bool {
 		return k.UnmarshalBinary(pub) == nil && mldsa87.Verify(&k, msg, nil, sig)
 	}
 	return false
+}
+
+// BatchCommitment is the fingerprint Moon signs for a batch: SHA-256 of "moon-batch/1", "root:<hex>", "size:<n>" joined by newlines.
+func BatchCommitment(root string, size int64) string {
+	h := sha256.Sum256([]byte(fmt.Sprintf("%s\nroot:%s\nsize:%d", BatchV1, root, size)))
+	return hex.EncodeToString(h[:])
+}
+
+func merkleNode(l, r []byte) []byte {
+	h := sha256.New()
+	h.Write([]byte{1})
+	h.Write(l)
+	h.Write(r)
+	return h.Sum(nil)
+}
+
+// VerifyInclusion checks a Merkle inclusion proof (RFC 9162, 2.1.3.2). leaf, path and root are hex.
+func VerifyInclusion(leaf string, index, size int64, path []string, root string) bool {
+	if index < 0 || index >= size {
+		return false
+	}
+	fn, sn := index, size-1
+	r, err := hex.DecodeString(leaf)
+	if err != nil {
+		return false
+	}
+	for _, p := range path {
+		if sn == 0 {
+			return false
+		}
+		pb, err := hex.DecodeString(p)
+		if err != nil {
+			return false
+		}
+		if fn%2 == 1 || fn == sn {
+			r = merkleNode(pb, r)
+			if fn%2 == 0 {
+				for fn%2 == 0 && fn != 0 {
+					fn >>= 1
+					sn >>= 1
+				}
+			}
+		} else {
+			r = merkleNode(r, pb)
+		}
+		fn >>= 1
+		sn >>= 1
+	}
+	return sn == 0 && hex.EncodeToString(r) == root
+}
+
+// verifyBatch checks a v5 receipt: the file is in the batch, the batch is what Moon signed, and Moon's signatures hold.
+func verifyBatch(r *Receipt, keys Keys, options ...Option) Result {
+	bad := func(reason string) Result { return Result{Reason: reason} }
+	b, s := r.Batch, r.Sealed
+	if !hex64.MatchString(r.SHA256) || r.Moonmark == "" || !intRe.MatchString(r.UnixNs) || b == nil || s == nil {
+		return bad("malformed")
+	}
+	if !hex64.MatchString(b.Root) || b.Size < 1 || b.Size > 1<<32 || b.Index < 0 || b.Index >= b.Size || len(b.Proof) > 64 {
+		return bad("malformed")
+	}
+	for _, p := range b.Proof {
+		if !hex64.MatchString(p) {
+			return bad("malformed")
+		}
+	}
+	if s.Receipt == V5 {
+		return bad("malformed")
+	}
+	if s.Moonmark != r.Moonmark || s.UnixNs != r.UnixNs {
+		return bad("moonmark_mismatch")
+	}
+	raw, _ := hex.DecodeString(r.SHA256)
+	lh := sha256.Sum256(append([]byte{0}, raw...))
+	if !VerifyInclusion(hex.EncodeToString(lh[:]), b.Index, b.Size, b.Proof, b.Root) || s.SHA256 != BatchCommitment(b.Root, b.Size) {
+		return bad("not_in_batch")
+	}
+	res := Verify(s, keys)
+	if !res.Valid {
+		return res
+	}
+	var o opts
+	for _, f := range options {
+		f(&o)
+	}
+	if o.sha != "" && o.sha != r.SHA256 {
+		return bad("content_mismatch")
+	}
+	res.Batch = &Batch{Root: b.Root, Size: b.Size, Index: b.Index}
+	return res
 }

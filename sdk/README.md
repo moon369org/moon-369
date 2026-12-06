@@ -16,7 +16,7 @@ Moon's API (`POST https://api.moon369.org/v1/sign` with a SHA-256); checking nev
 
 ## Conformance
 
-`vectors.json` holds the shared test vectors: Moon time conversions, valid v1, v2, v3 and v4 receipts (with a real
+`vectors.json` holds the shared test vectors: Moon time conversions, valid v1 to v5 receipts (v5 is one file from a batch, with its Merkle proof; with a real
 drand quicknet beacon and an ML-DSA signature, ML-DSA-87 in v4 and ML-DSA-65 in v3), and one invalid receipt for every failure reason. Every SDK's
 tests load this file, and CI runs them all. A new SDK is done when it passes every vector.
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moon369"
-version = "1.1.0"
+version = "1.2.0"
 description = "Moon time and signed Moonmarks for Python: the worldwide timestamp locked to the moon, with offline verification."
 readme = "README.md"
 license = "MIT"

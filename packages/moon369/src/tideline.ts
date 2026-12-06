@@ -25,20 +25,7 @@ export function receiptLeaf(r: Receipt): string {
   return hexOf(sha256(cat(new Uint8Array([0]), signedBytes(body as Omit<Receipt, 'signature'>))));
 }
 
-/** Check a Merkle inclusion proof (RFC 9162, 2.1.3.2). */
-export function verifyInclusion(leaf: string, index: number, size: number, path: string[], root: string): boolean {
-  if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size) return false;
-  const node = (l: Uint8Array, r: Uint8Array) => sha256(cat(new Uint8Array([1]), l, r));
-  let fn = index, sn = size - 1, r = bytesOf(leaf);
-  for (const p of path) {
-    if (sn === 0) return false;
-    const pb = bytesOf(p);
-    if (fn % 2 === 1 || fn === sn) { r = node(pb, r); if (fn % 2 === 0) while (fn % 2 === 0 && fn !== 0) { fn >>= 1; sn >>= 1; } }
-    else r = node(r, pb);
-    fn >>= 1; sn >>= 1;
-  }
-  return sn === 0 && hexOf(r) === root;
-}
+export { verifyInclusion } from './merkle.js';
 
 export const tideBytes = (t: Tide): Uint8Array => enc.encode(['tideline/1', `lune:${t.lune}`, `index:${t.lune_index}`, `size:${t.size}`, `root:${t.root}`, `prev:${t.prev ?? 'none'}`, `ends:${t.ends_unix_ns}`, `sealed:${t.sealed_unix_ns}`].join('\n'));
 

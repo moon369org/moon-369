@@ -5,7 +5,8 @@ from cryptography.hazmat.primitives.asymmetric import mldsa
 from cryptography.exceptions import InvalidSignature
 from ._moon import to_moon, format_moonmark
 
-V1, V2, V3, V4 = "moonmark-receipt/1", "moonmark-receipt/2", "moonmark-receipt/3", "moonmark-receipt/4"
+V1, V2, V3, V4, V5 = "moonmark-receipt/1", "moonmark-receipt/2", "moonmark-receipt/3", "moonmark-receipt/4", "moonmark-receipt/5"
+BATCH_V1 = "moon-batch/1"
 PQ_ALG = "ML-DSA-65"
 PQ_ALG_87 = "ML-DSA-87"
 _PQ_OF = {V3: PQ_ALG, V4: PQ_ALG_87}
@@ -87,6 +88,8 @@ def verify(receipt, keys=None, content=None, sha256=None, check_beacon=True):
     r = receipt
     if not isinstance(r, dict):
         return {"valid": False, "reason": "not_a_receipt"}
+    if r.get("receipt") == V5:
+        return _verify_batch(r, keys, content, sha256, check_beacon)
     if r.get("receipt") not in (V1, V2, V3, V4):
         return {"valid": False, "reason": "unknown_version"}
     b = r.get("beacon")
@@ -142,4 +145,62 @@ def verify(receipt, keys=None, content=None, sha256=None, check_beacon=True):
     want = sha256.lower() if sha256 is not None else (fingerprint(content) if content is not None else None)
     if want is not None and want != r["sha256"]:
         return {"valid": False, "reason": "content_mismatch"}
+    return out
+
+
+def batch_commitment(root, size):
+    """The fingerprint Moon signs for a batch: SHA-256 of "moon-batch/1", "root:<hex>", "size:<n>" joined by newlines."""
+    return hashlib.sha256(f"{BATCH_V1}\nroot:{root}\nsize:{size}".encode()).hexdigest()
+
+
+def _node(l, r):
+    return hashlib.sha256(b"\x01" + l + r).digest()
+
+
+def verify_inclusion(leaf, index, size, path, root):
+    """Check a Merkle inclusion proof (RFC 9162, 2.1.3.2). leaf, path and root are hex."""
+    if not (isinstance(index, int) and isinstance(size, int)) or index < 0 or index >= size:
+        return False
+    fn, sn, r = index, size - 1, bytes.fromhex(leaf)
+    for p in path:
+        if sn == 0:
+            return False
+        pb = bytes.fromhex(p)
+        if fn % 2 == 1 or fn == sn:
+            r = _node(pb, r)
+            if fn % 2 == 0:
+                while fn % 2 == 0 and fn != 0:
+                    fn >>= 1
+                    sn >>= 1
+        else:
+            r = _node(r, pb)
+        fn >>= 1
+        sn >>= 1
+    return sn == 0 and r.hex() == root
+
+
+def _verify_batch(r, keys, content, sha256, check_beacon):
+    """v5: the file is in the batch, the batch is what Moon signed, and Moon's signatures on it hold."""
+    b, s = r.get("batch"), r.get("sealed")
+    if not isinstance(r.get("sha256"), str) or not _HEX64.match(r["sha256"]) or not isinstance(r.get("moonmark"), str) \
+            or not isinstance(r.get("unix_ns"), str) or not isinstance(b, dict) or not isinstance(s, dict):
+        return {"valid": False, "reason": "malformed"}
+    root, size, index, proof = b.get("root"), b.get("size"), b.get("index"), b.get("proof")
+    if not isinstance(root, str) or not _HEX64.match(root) or type(size) is not int or type(index) is not int or not 1 <= size <= 2 ** 32 \
+            or not 0 <= index < size or not isinstance(proof, list) or len(proof) > 64 or not all(isinstance(p, str) and _HEX64.match(p) for p in proof):
+        return {"valid": False, "reason": "malformed"}
+    if s.get("receipt") == V5:
+        return {"valid": False, "reason": "malformed"}
+    if s.get("moonmark") != r["moonmark"] or s.get("unix_ns") != r["unix_ns"]:
+        return {"valid": False, "reason": "moonmark_mismatch"}
+    leaf = hashlib.sha256(b"\x00" + bytes.fromhex(r["sha256"])).hexdigest()
+    if not verify_inclusion(leaf, index, size, proof, root) or s.get("sha256") != batch_commitment(root, size):
+        return {"valid": False, "reason": "not_in_batch"}
+    out = verify(s, keys=keys, check_beacon=check_beacon)
+    if not out["valid"]:
+        return out
+    want = sha256.lower() if sha256 is not None else (fingerprint(content) if content is not None else None)
+    if want is not None and want != r["sha256"]:
+        return {"valid": False, "reason": "content_mismatch"}
+    out["batch"] = {"root": root, "size": size, "index": index}
     return out

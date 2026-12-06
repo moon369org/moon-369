@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.0 (Moon 26, Lune 25, Year 1928)
+
+- **Batch sealing, `moonmark-receipt/5`**: **`POST /v1/sign/root`** signs one receipt over a whole batch. Your machine builds an RFC 9162 Merkle tree of the files' fingerprints and sends only the root and size; Moon signs the batch commitment (SHA-256 of `moon-batch/1`, `root:<root>`, `size:<size>`), with the same Ed25519 + ML-DSA-87 keys, recorded in the Tideline like any receipt. Each file gets a v5 receipt carrying its proof and Moon's signed receipt, checkable offline. One request and two signatures cover any number of files, so throughput no longer depends on how many signatures Moon can make. Needs an API key.
+- `/v1/verify`, `/v1/verify/batch` and `/v1/evidence` accept v5 receipts and report `batch: { root, size, index }`. `/v1/keys` lists v5 in `receipts_accepted`.
+- moon369 (npm) 1.10.0: `createSealer()` batches automatically (call `seal()` once per file; it sends one root per 10,000 files or per second), `sealMany()`, `buildTree()`, v5 verification, `moon369 sign` with a key sends several files as one batch, and `moon369 watch <folder>` seals new and changed files until stopped. Python 1.2.0, Rust 1.2.0 and Go verify v5 receipts; the shared vectors include them.
+
 ## 1.14.0 (Moon 05, Lune 25, Year 1928)
 
 - **Tideline observers**: anyone can keep watch. On moon369.org/integrity, "Keep watch" makes an Ed25519 key in the browser; on each visit the browser checks the whole proofchain and, if it holds, signs each new tide it checked (`moon-observer/1`). **`POST /v1/observe`** counts it, and every tide now carries `observers`. Observers show how many people are watching; they never count toward the witness quorum, since anyone can make observer keys. Each network counts at most 5 observers per tide.

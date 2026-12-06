@@ -45,7 +45,7 @@ describe('hybrid v3 receipts (Ed25519 + ML-DSA-65)', () => {
     const k: any = await (await handle(new Request('https://api.example.org/v1/keys'), env)).json();
     expect(k.signing).toBe('hybrid');
     expect(k.keys.map((x: any) => x.alg)).toEqual(['Ed25519', 'ML-DSA-65']);
-    expect(k.receipts_accepted).toEqual(['moonmark-receipt/1', 'moonmark-receipt/2', 'moonmark-receipt/3', 'moonmark-receipt/4']);
+    expect(k.receipts_accepted).toEqual(['moonmark-receipt/1', 'moonmark-receipt/2', 'moonmark-receipt/3', 'moonmark-receipt/4', 'moonmark-receipt/5']);
     const s: any = await (await handle(new Request('https://api.example.org/v1/sign', { method: 'POST', body: JSON.stringify({ sha256: 'd'.repeat(64) }) }), env)).json();
     expect(s.receipt.receipt).toBe('moonmark-receipt/3');
     expect(s.signed_url).toContain('&q=' + pq.keyId);

@@ -8,6 +8,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { toMoon, formatMoonmark } from './moon.js';
 import { signedFetch } from './signed.js';
+import { fileLeaf, verifyInclusion, hexOf } from './merkle.js';
 
 export const RECEIPT_V1 = 'moonmark-receipt/1';
 export const RECEIPT_V2 = 'moonmark-receipt/2';
@@ -15,6 +16,9 @@ export const RECEIPT_V3 = 'moonmark-receipt/3';
 /** v4: Ed25519 + ML-DSA-87, the post-quantum parameter set NSA's CNSA 2.0 requires. */
 export const RECEIPT_V4 = 'moonmark-receipt/4';
 export const RECEIPT_VERSION = RECEIPT_V4;
+/** v5: one file's receipt from a batch. Moon signed one v4 receipt over the batch; this adds the file's Merkle proof. */
+export const RECEIPT_V5 = 'moonmark-receipt/5';
+export const BATCH_V1 = 'moon-batch/1';
 /** v3's post-quantum algorithm. */
 export const PQ_ALG = 'ML-DSA-65';
 /** v4's post-quantum algorithm. */
@@ -67,12 +71,25 @@ export interface Receipt {
   signature: string;
 }
 
+/** One file's receipt from a batch (v5). `sealed` is the receipt Moon signed over the batch commitment. */
+export interface BatchReceipt {
+  receipt: typeof RECEIPT_V5;
+  sha256: string;
+  moonmark: string;
+  unix_ns: string;
+  batch: { root: string; size: number; index: number; proof: string[] };
+  sealed: Receipt;
+}
+
+/** The fingerprint Moon signs for a batch: SHA-256 of "moon-batch/1", "root:<hex>", "size:<n>" joined by newlines. */
+export const batchCommitment = (root: string, size: number): string => hexOf(sha256(new TextEncoder().encode([BATCH_V1, 'root:' + root, 'size:' + size].join('\n'))));
+
 /** key_id -> base64url raw 32-byte Ed25519 public key */
 export type KeySet = Record<string, string>;
 
 export type VerifyResult =
-  | { valid: true; moonmark: string; unix_ns: bigint; key_id: string; not_before?: { unix_ns: bigint; round: number }; post_quantum?: boolean }
-  | { valid: false; reason: 'not_a_receipt' | 'unknown_version' | 'malformed' | 'unknown_key' | 'bad_signature' | 'bad_pq_signature' | 'bad_beacon' | 'beacon_after_moment' | 'moonmark_mismatch' | 'content_mismatch' };
+  | { valid: true; moonmark: string; unix_ns: bigint; key_id: string; not_before?: { unix_ns: bigint; round: number }; post_quantum?: boolean; batch?: { root: string; size: number; index: number } }
+  | { valid: false; reason: 'not_a_receipt' | 'unknown_version' | 'malformed' | 'unknown_key' | 'bad_signature' | 'bad_pq_signature' | 'bad_beacon' | 'beacon_after_moment' | 'moonmark_mismatch' | 'content_mismatch' | 'not_in_batch' };
 
 const enc = new TextEncoder();
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -139,6 +156,7 @@ export interface VerifyOptions {
 export async function verify(receipt: unknown, opts: VerifyOptions = {}): Promise<VerifyResult> {
   const r = receipt as Partial<Receipt> | null;
   if (!r || typeof r !== 'object') return { valid: false, reason: 'not_a_receipt' };
+  if ((r.receipt as string) === RECEIPT_V5) return verifyBatch(receipt as BatchReceipt, opts);
   if (r.receipt !== RECEIPT_V1 && r.receipt !== RECEIPT_V2 && r.receipt !== RECEIPT_V3 && r.receipt !== RECEIPT_V4) return { valid: false, reason: 'unknown_version' };
   const hybrid = r.receipt === RECEIPT_V3 || r.receipt === RECEIPT_V4;
   const b = r.beacon;
@@ -182,4 +200,22 @@ export async function verify(receipt: unknown, opts: VerifyOptions = {}): Promis
   const want = opts.sha256 !== undefined ? opts.sha256.toLowerCase() : opts.content !== undefined ? await fingerprint(opts.content) : undefined;
   if (want !== undefined && want !== r.sha256) return { valid: false, reason: 'content_mismatch' };
   return { valid: true, moonmark: r.moonmark, unix_ns: ns, key_id: r.key_id, ...(not_before ? { not_before } : {}), ...(post_quantum !== undefined ? { post_quantum } : {}) };
+}
+
+/** Check a v5 batch receipt: the file is in the batch, the batch is what Moon signed, and Moon's signatures hold. */
+async function verifyBatch(r: BatchReceipt, opts: VerifyOptions): Promise<VerifyResult> {
+  const b = r.batch, s = r.sealed;
+  if (typeof r.sha256 !== 'string' || !HEX64.test(r.sha256) || typeof r.moonmark !== 'string' || typeof r.unix_ns !== 'string' || !b || typeof b !== 'object' || !s || typeof s !== 'object')
+    return { valid: false, reason: 'malformed' };
+  if (typeof b.root !== 'string' || !HEX64.test(b.root) || !Number.isSafeInteger(b.size) || b.size < 1 || b.size > 2 ** 32 || !Number.isSafeInteger(b.index) || b.index < 0 || b.index >= b.size ||
+      !Array.isArray(b.proof) || b.proof.length > 64 || !b.proof.every((p) => typeof p === 'string' && HEX64.test(p)))
+    return { valid: false, reason: 'malformed' };
+  if ((s.receipt as string) === RECEIPT_V5) return { valid: false, reason: 'malformed' };
+  if (s.moonmark !== r.moonmark || s.unix_ns !== r.unix_ns) return { valid: false, reason: 'moonmark_mismatch' };
+  if (!verifyInclusion(fileLeaf(r.sha256), b.index, b.size, b.proof, b.root) || s.sha256 !== batchCommitment(b.root, b.size)) return { valid: false, reason: 'not_in_batch' };
+  const out = await verify(s, { keys: opts.keys, beaconChain: opts.beaconChain });
+  if (!out.valid) return out;
+  const want = opts.sha256 !== undefined ? opts.sha256.toLowerCase() : opts.content !== undefined ? await fingerprint(opts.content) : undefined;
+  if (want !== undefined && want !== r.sha256) return { valid: false, reason: 'content_mismatch' };
+  return { ...out, batch: { root: b.root, size: b.size, index: b.index } };
 }

@@ -27,7 +27,7 @@ import { svgToPng } from './png.js';
 import { badgeSvg, receiptFromLink } from './badge.js';
 import { quantumCheck, QCheckError, realDeps as qDeps, type QDeps } from './qcheck.js';
 import { signResponse, SIGNED_TYPE, type SignedResponse, type KeyEndorsement } from './signed-response.js';
-import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_VERSIONS, PQ_OF, PQ_ALG_87, algOfKey, type Receipt } from './receipt.js';
+import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_V5, RECEIPTS_ACCEPTED, MAX_BATCH, batchCommitment, PQ_OF, PQ_ALG_87, algOfKey, type Receipt, type BatchReceipt } from './receipt.js';
 import { QUICKNET, BEACON_NETWORK, roundTimeNs, type Beacon, type Chain } from './beacon.js';
 import { checkLinkedFile, FileCheckError } from './filecheck.js';
 import { tidesNear } from './tides.js';
@@ -408,8 +408,13 @@ function knownKeys(env: Env): Record<string, string> {
 }
 
 /** Everything /v1/verify reports about a receipt. */
-function checkReceipt(r: Receipt, sha256: unknown, env: Env) {
-  let out = verifyReceipt(r, knownKeys(env), env.BEACON_CHAIN);
+/** The receipt Moon itself signed: the receipt, or for a v5 batch receipt, the receipt over its batch. */
+const sealedOf = (r: Receipt | BatchReceipt): Receipt => ((r as BatchReceipt).receipt === RECEIPT_V5 ? (r as BatchReceipt).sealed : (r as Receipt));
+
+function checkReceipt(r0: Receipt | BatchReceipt, sha256: unknown, env: Env) {
+  const r = r0 as Receipt;
+  let out = verifyReceipt(r0, knownKeys(env), env.BEACON_CHAIN);
+  const inner = out.valid ? sealedOf(r0) : r;
   if (out.valid) {
     // The signed moonmark must be the same moment as the signed unix_ns.
     let same = false;
@@ -420,8 +425,8 @@ function checkReceipt(r: Receipt, sha256: unknown, env: Env) {
     const want = typeof sha256 === 'string' ? sha256.toLowerCase() : '';
     if (want !== r.sha256) out = { valid: false, reason: 'content_mismatch' };
   }
-  const { not_before_unix_ns, beacon_round, post_quantum, ...rest } = out;
-  return { ...rest, ...(out.valid ? { moonmark: r.moonmark, utc: unixNsToIso(BigInt(r.unix_ns)), key_id: r.key_id, ...(post_quantum !== undefined ? { signatures: post_quantum ? ['Ed25519', PQ_OF[r.receipt]] : ['Ed25519'], post_quantum } : { signatures: ['Ed25519'] }), ...(not_before_unix_ns ? { not_before: { utc: unixNsToIso(BigInt(not_before_unix_ns)), unix_ns: not_before_unix_ns, beacon: BEACON_NETWORK, round: beacon_round } } : {}) } : {}) };
+  const { not_before_unix_ns, beacon_round, post_quantum, batch, ...rest } = out;
+  return { ...rest, ...(out.valid ? { moonmark: r.moonmark, utc: unixNsToIso(BigInt(r.unix_ns)), key_id: inner.key_id, ...(batch ? { batch } : {}), ...(post_quantum !== undefined ? { signatures: post_quantum ? ['Ed25519', PQ_OF[inner.receipt]] : ['Ed25519'], post_quantum } : { signatures: ['Ed25519'] }), ...(not_before_unix_ns ? { not_before: { utc: unixNsToIso(BigInt(not_before_unix_ns)), unix_ns: not_before_unix_ns, beacon: BEACON_NETWORK, round: beacon_round } } : {}) } : {}) };
 }
 
 /** JSON with keys sorted at every level, so the signed bytes are the same everywhere. */
@@ -441,12 +446,13 @@ export const evidenceBytes = (statement: unknown) => new Uint8Array(Buffer.from(
  */
 async function evidence(r: Receipt, sha256: unknown, env: Env) {
   const check = checkReceipt(r, sha256, env) as Record<string, unknown>;
+  const sealed = check.valid ? sealedOf(r) : r;
   const now = nowUnixNs();
   let tideline: Record<string, unknown> = { status: 'not_configured' };
   let proof: unknown = null;
   if (env.TIDES && check.valid) {
     try {
-      const p = await proofFor(env.TIDES, r) as Record<string, any>;
+      const p = await proofFor(env.TIDES, sealed) as Record<string, any>;
       proof = p;
       if (p.status === 'sealed') {
         const t = p.tide;
@@ -465,7 +471,7 @@ async function evidence(r: Receipt, sha256: unknown, env: Env) {
     evidence: EVIDENCE,
     issued: { utc: unixNsToIso(now), unix_ns: now.toString(), moonmark: formatMoonmark(toMoon(now)) },
     issuer: { name: 'Moon', url: 'https://moon369.org', keys: '/v1/keys' },
-    receipt: { version: r.receipt, sha256: r.sha256, moonmark: r.moonmark, unix_ns: r.unix_ns, key_id: r.key_id, receipt_sha256: createHash('sha256').update(canonicalJson(r)).digest('hex') },
+    receipt: { version: r.receipt, sha256: r.sha256, moonmark: r.moonmark, unix_ns: r.unix_ns, key_id: sealed.key_id, ...(check.batch ? { batch: check.batch } : {}), receipt_sha256: createHash('sha256').update(canonicalJson(r)).digest('hex') },
     checks: { valid: !!check.valid, ...(check.reason ? { reason: check.reason } : {}), signatures: check.signatures ?? [], post_quantum: check.post_quantum ?? null,
       content_match: sha256 === undefined ? null : !!check.valid, not_before: check.not_before ?? null },
     tideline,
@@ -939,17 +945,17 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
     if (gate instanceof Response) return gate;
     return tsaResponse(req, env, { 'X-Moon-Plan': gate.plan }, registrantOf(gate));
   }
-  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify` || path === `/${API_VERSION}/witness/cosign` || path === `/${API_VERSION}/observe`;
+  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/sign/root` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify` || path === `/${API_VERSION}/witness/cosign` || path === `/${API_VERSION}/observe`;
   const either = path === `/${API_VERSION}/tickets` || path.startsWith(`/${API_VERSION}/tickets/`) || path === `/${API_VERSION}/passes` || path.startsWith(`/${API_VERSION}/passes/`) || path === `/${API_VERSION}/stays` || path.startsWith(`/${API_VERSION}/stays/`) || path.startsWith(`/${API_VERSION}/events/`);   // tickets, passes, stays and events: GET to read, POST to change
   if (!either && (postOnly ? req.method !== 'POST' : (req.method !== 'GET' && req.method !== 'HEAD')))
     return json({ error: { code: 'method_not_allowed', message: postOnly ? 'Use POST with a JSON body' : 'Use GET' } }, 405, postOnly ? { Allow: 'POST, OPTIONS' } : {});
 
-  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', '/v1/witnesses', 'POST /v1/witness/cosign', '/v1/observers', 'POST /v1/observe', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
+  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', '/v1/witnesses', 'POST /v1/witness/cosign', '/v1/observers', 'POST /v1/observe', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', 'POST /v1/sign/root', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
   if (path === '/health') return json({ ok: true });
 
   if (path.startsWith(`/${API_VERSION}/admin/`)) return adminRoute(req, env, path);
 
-  const signing = SIGNED_REQ.has(req) || req.method === 'POST' && (path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/evidence`);
+  const signing = SIGNED_REQ.has(req) || req.method === 'POST' && (path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/sign/root` || path === `/${API_VERSION}/evidence`);
   const gate = await authAndLimit(req, env, signing);
   if (gate instanceof Response) return gate;
   const planHdr = { 'X-Moon-Plan': gate.plan };
@@ -1215,7 +1221,7 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
           ...(env.SIGNER?.pq ? [env.SIGNER.pq.info()] : []),
           ...Object.entries(env.RETIRED_KEYS ?? {}).map(([key_id, public_key]) => ({ key_id, alg: algOfKey(public_key) ?? 'unknown', public_key, status: 'retired' })),
         ];
-        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPT_VERSIONS, keys, ...(env.ENDORSEMENTS?.length ? { endorsements: env.ENDORSEMENTS } : {}), signed_responses: env.SIGNER?.pq ? 'add ?signed=1 to any JSON request' : 'unavailable', signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPTS_ACCEPTED, keys, ...(env.ENDORSEMENTS?.length ? { endorsements: env.ENDORSEMENTS } : {}), signed_responses: env.SIGNER?.pq ? 'add ?signed=1 to any JSON request' : 'unavailable', signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
       }
 
       case path === `/${API_VERSION}/api-keys`: {
@@ -1259,6 +1265,23 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
         const results = [];
         for (const it of items) results.push(await signNow(env, String(it.sha256).toLowerCase(), undefined, whoFrom(it, gate), beacon));
         return json({ count: results.length, results }, 200, { 'Cache-Control': 'no-store', ...planHdr });
+      }
+
+      case path === `/${API_VERSION}/sign/root`: {
+        // Batch signing: send the Merkle root of many fingerprints (RFC 9162 leaves of each raw 32-byte SHA-256) and how many.
+        // Moon signs one receipt over the batch; your SDK turns it into a v5 receipt for every file. One request, any number of files.
+        if (!env.SIGNER) throw new HttpError(503, 'signing_unavailable', 'Signing is not configured on this deployment');
+        if (gate.plan === 'open') throw new HttpError(403, 'key_required', 'Batch signing needs an API key. Email moon369org@proton.me.');
+        const body = await readJson(req);
+        const root = typeof body.root === 'string' ? body.root.toLowerCase() : body.root, size = body.size;
+        if (!isSha256Hex(root)) throw new HttpError(400, 'bad_param', 'root must be the 64-character hex Merkle root of your batch');
+        if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 1 || size > MAX_BATCH) throw new HttpError(400, 'bad_param', `size must be how many fingerprints are in the batch, 1 to ${MAX_BATCH}`);
+        const commitment = batchCommitment(root, size);
+        const who = whoFrom({ ...body, label: typeof body.label === 'string' ? body.label : `Batch of ${size.toLocaleString('en-US')} files` }, gate);
+        const signed = await signNow(env, commitment, undefined, who);
+        return json({ batch: { root, size, commitment, commitment_bytes: 'SHA-256 of "moon-batch/1", "root:<root>", "size:<size>" joined by newlines' }, ...signed,
+          receipts: 'Each file\'s receipt is moonmark-receipt/5: { receipt, sha256, moonmark, unix_ns, batch: { root, size, index, proof }, sealed: <this receipt> }. The moon369 SDKs build them for you.' },
+          200, { 'Cache-Control': 'no-store', ...planHdr });
       }
 
       case path.startsWith(`/${API_VERSION}/lookup/`) && path !== `/${API_VERSION}/lookup/similar`: {

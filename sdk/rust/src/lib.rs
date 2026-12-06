@@ -105,6 +105,9 @@ pub const V2: &str = "moonmark-receipt/2";
 pub const V3: &str = "moonmark-receipt/3";
 /// v4: Ed25519 + ML-DSA-87, the post-quantum parameter set NSA's CNSA 2.0 requires.
 pub const V4: &str = "moonmark-receipt/4";
+/// v5: one file's receipt from a batch. Moon signed one v4 receipt over the batch commitment; this adds the file's Merkle proof.
+pub const V5: &str = "moonmark-receipt/5";
+pub const BATCH_V1: &str = "moon-batch/1";
 fn pq_alg(receipt: &str) -> &'static str { if receipt == V4 { "ML-DSA-87" } else { "ML-DSA-65" } }
 pub const KEYS_URL: &str = "https://api.moon369.org/v1/keys";
 const QUICKNET_PK: &str = "83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a";
@@ -119,13 +122,24 @@ pub struct Receipt {
     pub sha256: String,
     pub moonmark: String,
     pub unix_ns: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub key_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beacon: Option<Beacon>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pq: Option<Pq>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub signature: String,
+    /// v5 only: where this file sits in its batch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch: Option<Batch>,
+    /// v5 only: the receipt Moon signed over the batch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed: Option<Box<Receipt>>,
 }
+/// A v5 receipt's place in its batch: a Merkle root over every file's fingerprint, and this file's proof.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Batch { pub root: String, pub size: u64, pub index: u64, #[serde(default)] pub proof: Vec<String> }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Beacon { pub network: String, pub round: u64, pub signature: String }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -136,16 +150,17 @@ pub type Keys = HashMap<String, String>;
 
 /// A valid receipt's details.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Verified { pub moonmark: String, pub unix_ns: BigInt, pub key_id: String, pub post_quantum: Option<bool>, pub not_before_round: Option<u64> }
+pub struct Verified { pub moonmark: String, pub unix_ns: BigInt, pub key_id: String, pub post_quantum: Option<bool>, pub not_before_round: Option<u64>, /// v5: the batch root, size and this file's index (proof left empty).
+    pub batch: Option<Batch> }
 
 /// Why a receipt didn't check out: the same reasons as the npm package (`reason()` gives the string).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Invalid { UnknownVersion, Malformed, UnknownKey, BadSignature, BadPqSignature, BadBeacon, BeaconAfterMoment, MoonmarkMismatch, ContentMismatch }
+pub enum Invalid { UnknownVersion, Malformed, UnknownKey, BadSignature, BadPqSignature, BadBeacon, BeaconAfterMoment, MoonmarkMismatch, ContentMismatch, NotInBatch }
 impl Invalid {
     pub fn reason(&self) -> &'static str {
         match self { Invalid::UnknownVersion => "unknown_version", Invalid::Malformed => "malformed", Invalid::UnknownKey => "unknown_key",
             Invalid::BadSignature => "bad_signature", Invalid::BadPqSignature => "bad_pq_signature", Invalid::BadBeacon => "bad_beacon",
-            Invalid::BeaconAfterMoment => "beacon_after_moment", Invalid::MoonmarkMismatch => "moonmark_mismatch", Invalid::ContentMismatch => "content_mismatch" }
+            Invalid::BeaconAfterMoment => "beacon_after_moment", Invalid::MoonmarkMismatch => "moonmark_mismatch", Invalid::ContentMismatch => "content_mismatch", Invalid::NotInBatch => "not_in_batch" }
     }
 }
 
@@ -184,6 +199,7 @@ fn b64(s: &str) -> Option<Vec<u8>> { URL_SAFE_NO_PAD.decode(s.trim_end_matches('
 /// Check a signed Moonmark receipt against Moon's keys, offline. Pass `sha256` to also check what it covers
 /// (use `fingerprint(bytes)` for a file).
 pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified, Invalid> {
+    if r.receipt == V5 { return verify_batch(r, keys, sha256); }
     if r.receipt != V1 && r.receipt != V2 && r.receipt != V3 && r.receipt != V4 { return Err(Invalid::UnknownVersion); }
     let hybrid = r.receipt == V3 || r.receipt == V4;
     let beacon_ok = r.beacon.as_ref().map_or(false, |b| b.network == "drand-quicknet");
@@ -195,7 +211,7 @@ pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified
     let body = Receipt { receipt: r.receipt.clone(), sha256: r.sha256.clone(), moonmark: r.moonmark.clone(), unix_ns: r.unix_ns.clone(), key_id: r.key_id.clone(),
         beacon: if r.receipt != V1 { r.beacon.clone() } else { None },
         pq: if hybrid { r.pq.as_ref().map(|p| Pq { alg: p.alg.clone(), key_id: p.key_id.clone(), signature: None }) } else { None },
-        signature: String::new() };
+        signature: String::new(), batch: None, sealed: None };
     let msg = signed_bytes(&body);
     let ok = (|| {
         let pk: [u8; 32] = b64(pk)?.try_into().ok()?;
@@ -223,7 +239,54 @@ pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified
     }
     if to_moon(&ns).format() != r.moonmark { return Err(Invalid::MoonmarkMismatch); }
     if let Some(want) = sha256 { if want.to_lowercase() != r.sha256 { return Err(Invalid::ContentMismatch); } }
-    Ok(Verified { moonmark: r.moonmark.clone(), unix_ns: ns, key_id: r.key_id.clone(), post_quantum, not_before_round })
+    Ok(Verified { moonmark: r.moonmark.clone(), unix_ns: ns, key_id: r.key_id.clone(), post_quantum, not_before_round, batch: None })
+}
+
+fn is_hex64(s: &str) -> bool { s.len() == 64 && s.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)) }
+
+/// The fingerprint Moon signs for a batch: SHA-256 of "moon-batch/1", "root:<hex>", "size:<n>" joined by newlines.
+pub fn batch_commitment(root: &str, size: u64) -> String {
+    use sha2::Digest;
+    hex::encode(sha2::Sha256::digest(format!("{}\nroot:{}\nsize:{}", BATCH_V1, root, size).as_bytes()))
+}
+
+fn merkle_node(l: &[u8], r: &[u8]) -> Vec<u8> {
+    use sha2::Digest;
+    let mut h = sha2::Sha256::new(); h.update([1u8]); h.update(l); h.update(r); h.finalize().to_vec()
+}
+
+/// Check a Merkle inclusion proof (RFC 9162, 2.1.3.2). leaf, path and root are hex.
+pub fn verify_inclusion(leaf: &str, index: u64, size: u64, path: &[String], root: &str) -> bool {
+    if index >= size { return false; }
+    let (mut fn_, mut sn) = (index, size - 1);
+    let mut r = match hex::decode(leaf) { Ok(x) => x, Err(_) => return false };
+    for p in path {
+        if sn == 0 { return false; }
+        let pb = match hex::decode(p) { Ok(x) => x, Err(_) => return false };
+        if fn_ % 2 == 1 || fn_ == sn {
+            r = merkle_node(&pb, &r);
+            if fn_ % 2 == 0 { while fn_ % 2 == 0 && fn_ != 0 { fn_ >>= 1; sn >>= 1; } }
+        } else { r = merkle_node(&r, &pb); }
+        fn_ >>= 1; sn >>= 1;
+    }
+    sn == 0 && hex::encode(r) == root
+}
+
+/// A v5 receipt: the file is in the batch, the batch is what Moon signed, and Moon's signatures on it hold.
+fn verify_batch(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified, Invalid> {
+    use sha2::Digest;
+    let (b, s) = match (&r.batch, &r.sealed) { (Some(b), Some(s)) => (b, s), _ => return Err(Invalid::Malformed) };
+    if !is_hex64(&r.sha256) || r.moonmark.is_empty() || r.unix_ns.parse::<BigInt>().is_err() { return Err(Invalid::Malformed); }
+    if !is_hex64(&b.root) || b.size < 1 || b.size > 1u64 << 32 || b.index >= b.size || b.proof.len() > 64 || !b.proof.iter().all(|p| is_hex64(p)) { return Err(Invalid::Malformed); }
+    if s.receipt == V5 { return Err(Invalid::Malformed); }
+    if s.moonmark != r.moonmark || s.unix_ns != r.unix_ns { return Err(Invalid::MoonmarkMismatch); }
+    let mut leaf_in = vec![0u8]; leaf_in.extend(hex::decode(&r.sha256).map_err(|_| Invalid::Malformed)?);
+    let leaf = hex::encode(sha2::Sha256::digest(&leaf_in));
+    if !verify_inclusion(&leaf, b.index, b.size, &b.proof, &b.root) || s.sha256 != batch_commitment(&b.root, b.size) { return Err(Invalid::NotInBatch); }
+    let mut out = verify(s, keys, None)?;
+    if let Some(want) = sha256 { if want.to_lowercase() != r.sha256 { return Err(Invalid::ContentMismatch); } }
+    out.batch = Some(Batch { root: b.root.clone(), size: b.size, index: b.index, proof: vec![] });
+    Ok(out)
 }
 
 /// Read a receipt from JSON: the receipt itself, or Moon's sign response (`{"receipt": {...}}`).

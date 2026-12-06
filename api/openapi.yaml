@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Moon API
-  version: 1.14.0
+  version: 1.15.0
   summary: The open standard for time. The worldwide timestamp, locked to the moon.
   license: { name: MIT, identifier: MIT }
   description: |
@@ -214,6 +214,11 @@ paths:
       summary: 'A registered witness submits its co-signature on a sealed tide: Ed25519 over moon-witness/1, witness:<name>, key:<key_id>, lune:<lune>, index:<lune_index>, tide:<hash>, time:<unix seconds>, joined by newlines'
       requestBody: { content: { application/json: { schema: { type: object, required: [witness, lune, tide, time, signature], properties: { witness: { type: string }, lune: { type: string }, tide: { type: string }, time: { type: integer }, signature: { type: string } } } } } }
       responses: { '200': { description: 'accepted, with count, quorum and final' }, '403': { description: Unknown witness or bad signature }, '409': { description: Not this tide's hash } }
+  /v1/sign/root:
+    post:
+      summary: 'Batch sealing: send the RFC 9162 Merkle root of many fingerprints (leaf = SHA-256(0x00 || raw 32-byte SHA-256)) and how many. Moon signs one receipt over the batch commitment, SHA-256 of "moon-batch/1", "root:<root>", "size:<size>" joined by newlines. Each file''s receipt is moonmark-receipt/5: { receipt, sha256, moonmark, unix_ns, batch: { root, size, index, proof }, sealed }. Needs an API key.'
+      requestBody: { content: { application/json: { schema: { type: object, required: [root, size], properties: { root: { type: string }, size: { type: integer, minimum: 1, maximum: 4294967296 }, label: { type: string } } } } } }
+      responses: { '200': { description: 'batch (root, size, commitment), receipt (signed over the commitment), tideline, registration' }, '403': { description: Needs an API key } }
   /v1/observe:
     post:
       summary: 'Anyone checks a sealed tide in their own browser and signs that they did: Ed25519 over moon-observer/1, key:<key_id>, lune:<lune>, index:<lune_index>, tide:<hash>, time:<unix seconds>, joined by newlines. Counted publicly as observers; never part of the witness quorum. A few per network per tide.'

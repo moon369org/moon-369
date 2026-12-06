@@ -10,11 +10,11 @@ api.moon369.org and the moon369 npm package, and offline verification of Moon's 
 import json, time, urllib.request, urllib.error
 from datetime import datetime
 from ._moon import to_moon, format_moonmark, parse_moonmark, to_unix_ns, moon_length, MoonTime
-from ._receipt import verify, verify_beacon, fingerprint, fetch_keys, signed_bytes, beacon_round_time, KEYS_URL, QUICKNET
+from ._receipt import verify, verify_beacon, verify_inclusion, batch_commitment, fingerprint, fetch_keys, signed_bytes, beacon_round_time, KEYS_URL, QUICKNET
 
 __all__ = ["moonmark", "moon", "from_moonmark", "moonmark_url", "verify", "verify_beacon", "fingerprint", "fetch_keys",
-           "sign", "signed_bytes", "to_moon", "format_moonmark", "parse_moonmark", "to_unix_ns", "moon_length", "MoonTime"]
-__version__ = "1.0.0"
+           "sign", "signed_bytes", "verify_inclusion", "batch_commitment", "to_moon", "format_moonmark", "parse_moonmark", "to_unix_ns", "moon_length", "MoonTime"]
+__version__ = "1.2.0"
 API = "https://api.moon369.org"
 
 

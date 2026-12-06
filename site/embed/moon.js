@@ -317,6 +317,8 @@
   }
   function linkFromReceipt(r) {
     var path = String(r.moonmark || '').replace(' ', '-').replace(/:/g, '.');
+    // A v5 batch receipt's signature covers the whole batch, so its link opens the moment and the verify page checks the file.
+    if (r.receipt === 'moonmark-receipt/5') return 'https://moon369.org/m/' + path;
     return 'https://moon369.org/m/' + path + '?s=' + r.sha256 + '&u=' + r.unix_ns + '&k=' + r.key_id + (r.beacon ? '&r=' + r.beacon.round + '&b=' + r.beacon.signature : '') +
       (r.pq ? '&q=' + r.pq.key_id + (r.pq.alg === 'ML-DSA-87' ? '&qa=87' : '') : '') + '&g=' + r.signature;
   }

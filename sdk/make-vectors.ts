@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomBytes, createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { Signer, PqSigner, type KeySigner } from '../api/src/receipt';
+import { Signer, PqSigner, batchCommitment, batchReceipt, type KeySigner } from '../api/src/receipt';
+import { leafHash, merkleRoot, inclusionProof, fromHex } from '../api/src/merkle';
 import { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { toMoon, formatMoonmark, toUnixNs, parseMoonmark } from '../api/src/moon';
 (async () => {
@@ -23,6 +24,11 @@ const v4 = await ed4.sign(sha, mk, ns, beacon);
 const v3 = await ed.sign(sha, mk, ns, beacon);
 const v2 = await edV1.sign(sha, mk, ns, beacon);
 const v1 = await edV1.sign(sha, mk, ns, null);
+// v5: the text's fingerprint at index 2 of a 5-file batch; Moon signed one v4 receipt over the batch.
+const files = [0, 1, 2, 3, 4].map((i) => (i === 2 ? sha : createHash('sha256').update('batch file ' + i).digest('hex')));
+const leaves = files.map((f) => leafHash(fromHex(f))), root = merkleRoot(leaves);
+const sealed = await ed4.sign(batchCommitment(root, files.length), mk, ns, beacon);
+const v5 = batchReceipt(sealed, sha, { root, size: files.length, index: 2, proof: inclusionProof(2, leaves) });
 const clone = (x: unknown) => JSON.parse(JSON.stringify(x));
 const bad = (name: string, r: any, reason: string, mutate: (r: any) => void) => { const c = clone(r); mutate(c); return { name, receipt: c, reason }; };
 const conversions = [0n, 1n, -1n, 1700000000000000000n, 1794886514418000000n, 947182440000000000n, -62165308562978611200n, 4102444800123456789n].map((u) => {
@@ -33,7 +39,7 @@ const out = {
   text, sha256: sha, keys,
   beacon_chain: { network: 'drand-quicknet', public_key: '83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a', period: 3, genesis_time: 1692803367, dst: 'BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_' },
   conversions,
-  valid: [{ name: 'v4 hybrid (ML-DSA-87) with beacon', receipt: v4, not_before_round: 34027716, post_quantum: true }, { name: 'v3 hybrid with beacon', receipt: v3, not_before_round: 34027716, post_quantum: true }, { name: 'v2 with beacon', receipt: v2, not_before_round: 34027716 }, { name: 'v1', receipt: v1 }],
+  valid: [{ name: 'v4 hybrid (ML-DSA-87) with beacon', receipt: v4, not_before_round: 34027716, post_quantum: true }, { name: 'v5 batch (index 2 of 5), sealed by a v4 receipt', receipt: v5, not_before_round: 34027716, post_quantum: true, batch: { root, size: 5, index: 2 } }, { name: 'v3 hybrid with beacon', receipt: v3, not_before_round: 34027716, post_quantum: true }, { name: 'v2 with beacon', receipt: v2, not_before_round: 34027716 }, { name: 'v1', receipt: v1 }],
   invalid: [
     bad('tampered sha256', v3, 'bad_signature', (r) => { r.sha256 = 'f' + r.sha256.slice(1); }),
     bad('tampered ed25519 signature', v1, 'bad_signature', (r) => { r.signature = (r.signature[0] === 'A' ? 'B' : 'A') + r.signature.slice(1); }),
@@ -44,6 +50,12 @@ const out = {
     { name: 'signed before its beacon existed', receipt: await edV1.sign(sha, formatMoonmark(toMoon(1794886000000000000n)), 1794886000000000000n, beacon), reason: 'beacon_after_moment' },
     { name: 'moonmark does not match unix_ns', receipt: await edV1.sign(sha, formatMoonmark(toMoon(ns + 1000000000n)), ns, null), reason: 'moonmark_mismatch' },
     bad('unknown key', v1, 'unknown_key', (r) => { r.key_id = '0000000000000000'; }),
+    bad('v5 wrong index', v5, 'not_in_batch', (r) => { r.batch.index = 3; }),
+    bad('v5 wrong size', v5, 'not_in_batch', (r) => { r.batch.size = 6; }),
+    bad('v5 tampered proof', v5, 'not_in_batch', (r) => { r.batch.proof[0] = 'f' + r.batch.proof[0].slice(1); }),
+    bad('v5 another file', v5, 'not_in_batch', (r) => { r.sha256 = createHash('sha256').update('not in the batch').digest('hex'); }),
+    bad('v5 moment differs from the sealed receipt', v5, 'moonmark_mismatch', (r) => { r.unix_ns = (ns + 1n).toString(); }),
+    bad('v5 tampered batch signature', v5, 'bad_pq_signature', (r) => { const s0 = r.sealed.pq.signature; r.sealed.pq.signature = s0.slice(0, 5) + (s0[5] === 'A' ? 'B' : 'A') + s0.slice(6); }),
     bad('unknown version', v1, 'unknown_version', (r) => { r.receipt = 'moonmark-receipt/9'; }),
   ],
   content: { matches: sha, other: createHash('sha256').update(text + '!').digest('hex'), reason: 'content_mismatch' },
