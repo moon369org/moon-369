@@ -29,6 +29,7 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           if npm view "moon369@$V" version >/dev/null 2>&1; then echo "moon369@$V is already on npm"; exit 0; fi
+          (cd ../../api && npm ci)   # the package's tests check it against the real API code
           npm ci
           npm stage publish --access public
 
