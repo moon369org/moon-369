@@ -15,6 +15,7 @@ import { MOON_DAY_NS, unixNsToMoonNs, moonNsToUnixNs, fromMoonNs, moonNsOf, unix
 import { leafHash, merkleRoot, inclusionProof } from './merkle.js';
 import { signedBytes, type PqAlg, type Receipt, type Signer } from './receipt.js';
 import type { Cosignature } from './witness.js';
+import type { SlhSigner, SlhSig } from './slh.js';
 
 export const TIDELINE = 'tideline/1';
 
@@ -70,10 +71,15 @@ export interface TideStore {
   observerTally(): Promise<Record<string, number>>;
   /** How many tides one observer has checked. */
   observerChecked(keyId: string): Promise<number>;
+  /** Moon's hash-based signature on a tide (stored apart: about 40 KB). */
+  putSlh(lune: number, sig: SlhSig): Promise<void>;
+  getSlh(lune: number): Promise<SlhSig | null>;
+  /** Which of these tides already have a hash-based signature. */
+  hasSlh(lunes: number[]): Promise<boolean[]>;
 }
 
 export function memoryStore(): TideStore {
-  const L = new Map<number, string[]>(), T = new Map<number, Tide>(), O = new Map<number, Buffer>(), K = new Map<string, number>(), C = new Map<number, Checkpoint[]>(), W = new Map<number, Map<string, Cosignature>>(), OB = new Map<number, Set<string>>(), ON = new Map<number, Map<string, number>>(), OT: Record<string, number> = {}; let h: number | null = null, f: number | null = null;
+  const L = new Map<number, string[]>(), T = new Map<number, Tide>(), O = new Map<number, Buffer>(), K = new Map<string, number>(), C = new Map<number, Checkpoint[]>(), W = new Map<number, Map<string, Cosignature>>(), OB = new Map<number, Set<string>>(), ON = new Map<number, Map<string, number>>(), OT: Record<string, number> = {}, SL = new Map<number, SlhSig>(); let h: number | null = null, f: number | null = null;
   return {
     async append(l, x) { const a = L.get(l) ?? []; a.push(x); L.set(l, a); return a.length - 1; },
     async leaves(l) { return [...(L.get(l) ?? [])]; },
@@ -103,6 +109,9 @@ export function memoryStore(): TideStore {
     async observerCounts(ls) { return ls.map((l) => OB.get(l)?.size ?? 0); },
     async observerTally() { return { ...OT }; },
     async observerChecked(k) { return OT[k] ?? 0; },
+    async putSlh(l, sig) { SL.set(l, sig); },
+    async getSlh(l) { return SL.get(l) ?? null; },
+    async hasSlh(ls) { return ls.map((l) => SL.has(l)); },
   };
 }
 
@@ -150,6 +159,9 @@ export function upstashStore(url: string, token: string): TideStore {
       return out;
     },
     async observerChecked(k) { const [v] = await call([['HGET', 'tl:obsn', k]]); return Number(v) || 0; },
+    async putSlh(l, sig) { await call([['SET', `tl:slh:${l}`, JSON.stringify(sig)]]); },
+    async getSlh(l) { const [v] = await call([['GET', `tl:slh:${l}`]]); return v ? (JSON.parse(v as string) as SlhSig) : null; },
+    async hasSlh(ls) { if (!ls.length) return []; return (await call(ls.map((l) => ['EXISTS', `tl:slh:${l}`]))).map((x) => Number(x) === 1); },
   };
 }
 
@@ -169,6 +181,8 @@ export interface Tide {
   anchor?: Anchor | null;  // XRP Ledger transaction carrying the tide hash
   bitcoin?: { status: 'pending' | 'confirmed'; calendars: number; block_height?: number; ots: string } | null; // OpenTimestamps
   hash: string;            // SHA-256 of tideBytes: the tide's identity
+  /** Moon's hash-based signature (SLH-DSA) over tideBytes. Kept apart because it is about 40 KB; only single-tide responses carry it. */
+  slh?: SlhSig;
 }
 
 /**
@@ -240,7 +254,7 @@ export interface BitcoinStamper { stamp(digestHex: string): Promise<Buffer | nul
  * Seal every finished lune that isn't sealed yet, oldest first (idempotent; safe to run any time).
  * Empty lunes are sealed too, so the chain has no gaps.
  */
-export async function sealDue(store: TideStore, signer: Signer, nowNs: bigint, anchor?: Anchorer, max = 40, btc?: BitcoinStamper): Promise<Tide[]> {
+export async function sealDue(store: TideStore, signer: Signer, nowNs: bigint, anchor?: Anchorer, max = 40, btc?: BitcoinStamper, slh?: SlhSigner): Promise<Tide[]> {
   const head = await store.head(), first = await store.first();
   if (first === null) return [];
   let next = head === null ? first : head + 1;
@@ -264,6 +278,7 @@ export async function sealDue(store: TideStore, signer: Signer, nowNs: bigint, a
     }
     if (await store.putTide(tide)) {
       if (ots) await store.putOts(next, ots);   // only the run whose tide was kept writes its proof
+      if (slh) { try { await store.putSlh(next, slh.sign(bytes)); } catch { /* the backfill signs it later */ } }
       out.push(tide);
       prevHash = tide.hash;
     } else {
@@ -283,8 +298,37 @@ export async function sealIsDue(store: TideStore, nowNs: bigint): Promise<boolea
 }
 
 /** Seal right away once a lune ends, on the first request after it, instead of waiting for the nightly run. */
-export async function sealIfDue(store: TideStore, signer: Signer, nowNs: bigint, anchor?: Anchorer, btc?: BitcoinStamper): Promise<Tide[]> {
-  return (await sealIsDue(store, nowNs)) ? sealDue(store, signer, nowNs, anchor, 5, btc) : [];
+export async function sealIfDue(store: TideStore, signer: Signer, nowNs: bigint, anchor?: Anchorer, btc?: BitcoinStamper, slh?: SlhSigner): Promise<Tide[]> {
+  return (await sealIsDue(store, nowNs)) ? sealDue(store, signer, nowNs, anchor, 5, btc, slh) : [];
+}
+
+/**
+ * Give sealed tides that lack one Moon's hash-based signature, newest first, a few per run (each takes
+ * seconds). Tides sealed before the key existed get it this way; the tide itself never changes.
+ */
+export async function slhBackfill(store: TideStore, slh: SlhSigner, max = 1): Promise<string[]> {
+  const head = await store.head(), first = await store.first();
+  if (head === null || first === null || max < 1) return [];
+  const lunes: number[] = [];
+  for (let l = head; l >= first && lunes.length < 2000; l--) lunes.push(l);
+  const done: string[] = [];
+  for (let i = 0; i < lunes.length && done.length < max; i += 200) {
+    const chunk = lunes.slice(i, i + 200), has = await store.hasSlh(chunk);
+    for (let j = 0; j < chunk.length && done.length < max; j++) {
+      if (has[j]) continue;
+      const t = await store.getTide(chunk[j]);
+      if (!t) continue;
+      await store.putSlh(chunk[j], slh.sign(tideBytes(t)));
+      done.push(t.lune);
+    }
+  }
+  return done;
+}
+
+/** A tide with its hash-based signature, when it has one. */
+export async function tideWithSlh(store: TideStore, lune: number): Promise<Tide | null> {
+  const [t, s] = await Promise.all([store.getTide(lune), store.getSlh(lune)]);
+  return t ? { ...t, ...(s ? { slh: s } : {}) } : null;
 }
 
 /** Inclusion proof for a receipt, once its lune is sealed. */

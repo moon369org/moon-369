@@ -7,6 +7,8 @@
 //! assert_eq!(mark, "1928.05.07 11:48:26.890049876");
 //! let ns = moon369::from_moonmark(&mark).unwrap();
 //! ```
+mod slh;
+pub use slh::verify_slh;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -108,6 +110,9 @@ pub const V4: &str = "moonmark-receipt/4";
 /// v5: one file's receipt from a batch. Moon signed one v4 receipt over the batch commitment; this adds the file's Merkle proof.
 pub const V5: &str = "moonmark-receipt/5";
 pub const BATCH_V1: &str = "moon-batch/1";
+/// v6: a receipt plus its hash-only path to Moon's SLH-DSA signature on its sealed tide.
+pub const V6: &str = "moonmark-receipt/6";
+pub const SLH_ALG: &str = "SLH-DSA-SHA2-256s";
 fn pq_alg(receipt: &str) -> &'static str { if receipt == V4 { "ML-DSA-87" } else { "ML-DSA-65" } }
 pub const KEYS_URL: &str = "https://api.moon369.org/v1/keys";
 const QUICKNET_PK: &str = "83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a";
@@ -136,7 +141,26 @@ pub struct Receipt {
     /// v5 only: the receipt Moon signed over the batch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sealed: Option<Box<Receipt>>,
+    /// v6 only: the earlier receipt this one upgrades.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Box<Receipt>>,
+    /// v6 only: its place in its tide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tideline: Option<TidePath>,
+    /// v6 only: the sealed tide, with Moon's hash-based signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tide: Option<V6Tide>,
 }
+/// A v6 receipt's place in its tide.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TidePath { pub index: u64, pub size: u64, #[serde(default)] pub proof: Vec<String> }
+/// Moon's hash-based (SLH-DSA) signature on a tide.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SlhSig { pub alg: String, pub key_id: String, pub signature: String }
+/// A sealed tide as a v6 receipt carries it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct V6Tide { pub tideline: String, pub lune: String, pub lune_index: i64, pub size: u64, pub root: String, pub prev: Option<String>,
+    pub ends_unix_ns: String, pub sealed_unix_ns: String, pub hash: String, pub slh: SlhSig }
 /// A v5 receipt's place in its batch: a Merkle root over every file's fingerprint, and this file's proof.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Batch { pub root: String, pub size: u64, pub index: u64, #[serde(default)] pub proof: Vec<String> }
@@ -151,16 +175,18 @@ pub type Keys = HashMap<String, String>;
 /// A valid receipt's details.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Verified { pub moonmark: String, pub unix_ns: BigInt, pub key_id: String, pub post_quantum: Option<bool>, pub not_before_round: Option<u64>, /// v5: the batch root, size and this file's index (proof left empty).
-    pub batch: Option<Batch> }
+    pub batch: Option<Batch>,
+    /// v6: the receipt also reaches Moon's hash-based (SLH-DSA) signature through this tide (its lune).
+    pub hash_based_tide: Option<String> }
 
 /// Why a receipt didn't check out: the same reasons as the npm package (`reason()` gives the string).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Invalid { UnknownVersion, Malformed, UnknownKey, BadSignature, BadPqSignature, BadBeacon, BeaconAfterMoment, MoonmarkMismatch, ContentMismatch, NotInBatch }
+pub enum Invalid { UnknownVersion, Malformed, UnknownKey, BadSignature, BadPqSignature, BadBeacon, BeaconAfterMoment, MoonmarkMismatch, ContentMismatch, NotInBatch, NotInTide, BadSlhSignature }
 impl Invalid {
     pub fn reason(&self) -> &'static str {
         match self { Invalid::UnknownVersion => "unknown_version", Invalid::Malformed => "malformed", Invalid::UnknownKey => "unknown_key",
             Invalid::BadSignature => "bad_signature", Invalid::BadPqSignature => "bad_pq_signature", Invalid::BadBeacon => "bad_beacon",
-            Invalid::BeaconAfterMoment => "beacon_after_moment", Invalid::MoonmarkMismatch => "moonmark_mismatch", Invalid::ContentMismatch => "content_mismatch", Invalid::NotInBatch => "not_in_batch" }
+            Invalid::BeaconAfterMoment => "beacon_after_moment", Invalid::MoonmarkMismatch => "moonmark_mismatch", Invalid::ContentMismatch => "content_mismatch", Invalid::NotInBatch => "not_in_batch", Invalid::NotInTide => "not_in_tide", Invalid::BadSlhSignature => "bad_slh_signature" }
     }
 }
 
@@ -200,6 +226,7 @@ fn b64(s: &str) -> Option<Vec<u8>> { URL_SAFE_NO_PAD.decode(s.trim_end_matches('
 /// (use `fingerprint(bytes)` for a file).
 pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified, Invalid> {
     if r.receipt == V5 { return verify_batch(r, keys, sha256); }
+    if r.receipt == V6 { return verify_v6(r, keys, sha256); }
     if r.receipt != V1 && r.receipt != V2 && r.receipt != V3 && r.receipt != V4 { return Err(Invalid::UnknownVersion); }
     let hybrid = r.receipt == V3 || r.receipt == V4;
     let beacon_ok = r.beacon.as_ref().map_or(false, |b| b.network == "drand-quicknet");
@@ -211,7 +238,7 @@ pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified
     let body = Receipt { receipt: r.receipt.clone(), sha256: r.sha256.clone(), moonmark: r.moonmark.clone(), unix_ns: r.unix_ns.clone(), key_id: r.key_id.clone(),
         beacon: if r.receipt != V1 { r.beacon.clone() } else { None },
         pq: if hybrid { r.pq.as_ref().map(|p| Pq { alg: p.alg.clone(), key_id: p.key_id.clone(), signature: None }) } else { None },
-        signature: String::new(), batch: None, sealed: None };
+        signature: String::new(), batch: None, sealed: None, base: None, tideline: None, tide: None };
     let msg = signed_bytes(&body);
     let ok = (|| {
         let pk: [u8; 32] = b64(pk)?.try_into().ok()?;
@@ -239,7 +266,7 @@ pub fn verify(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified
     }
     if to_moon(&ns).format() != r.moonmark { return Err(Invalid::MoonmarkMismatch); }
     if let Some(want) = sha256 { if want.to_lowercase() != r.sha256 { return Err(Invalid::ContentMismatch); } }
-    Ok(Verified { moonmark: r.moonmark.clone(), unix_ns: ns, key_id: r.key_id.clone(), post_quantum, not_before_round, batch: None })
+    Ok(Verified { moonmark: r.moonmark.clone(), unix_ns: ns, key_id: r.key_id.clone(), post_quantum, not_before_round, batch: None, hash_based_tide: None })
 }
 
 fn is_hex64(s: &str) -> bool { s.len() == 64 && s.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)) }
@@ -286,6 +313,47 @@ fn verify_batch(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verifi
     let mut out = verify(s, keys, None)?;
     if let Some(want) = sha256 { if want.to_lowercase() != r.sha256 { return Err(Invalid::ContentMismatch); } }
     out.batch = Some(Batch { root: b.root.clone(), size: b.size, index: b.index, proof: vec![] });
+    Ok(out)
+}
+
+/// A receipt's leaf in the Tideline: SHA-256 of 0x00 and its signed bytes.
+pub fn receipt_leaf(r: &Receipt) -> String {
+    use sha2::Digest;
+    let mut b = vec![0u8]; b.extend(signed_bytes(r));
+    hex::encode(sha2::Sha256::digest(&b))
+}
+
+/// The bytes Moon signs for a tide.
+pub fn tide_bytes(t: &V6Tide) -> Vec<u8> {
+    format!("tideline/1\nlune:{}\nindex:{}\nsize:{}\nroot:{}\nprev:{}\nends:{}\nsealed:{}", t.lune, t.lune_index, t.size, t.root,
+        t.prev.as_deref().unwrap_or("none"), t.ends_unix_ns, t.sealed_unix_ns).into_bytes()
+}
+
+fn lune_index(unix_ns: &BigInt) -> BigInt { ((unix_ns - epoch_unix_ns()) * num()).div_floor(&den()).div_floor(&moon_day_ns()) }
+
+/// A v6 receipt: its base receipt holds, and a hash-only path reaches Moon's SLH-DSA signature on its tide.
+fn verify_v6(r: &Receipt, keys: &Keys, sha256: Option<&str>) -> Result<Verified, Invalid> {
+    use sha2::Digest;
+    let (b, p, t) = match (&r.base, &r.tideline, &r.tide) { (Some(b), Some(p), Some(t)) => (b, p, t), _ => return Err(Invalid::Malformed) };
+    let ns: BigInt = r.unix_ns.parse().map_err(|_| Invalid::Malformed)?;
+    if !is_hex64(&r.sha256) || r.moonmark.is_empty() || b.receipt == V6 { return Err(Invalid::Malformed); }
+    if b.sha256 != r.sha256 || b.moonmark != r.moonmark || b.unix_ns != r.unix_ns { return Err(Invalid::MoonmarkMismatch); }
+    if p.index >= p.size || p.proof.len() > 64 || !p.proof.iter().all(|x| is_hex64(x)) { return Err(Invalid::Malformed); }
+    if t.tideline != "tideline/1" || t.size != p.size || !is_hex64(&t.root) || t.prev.as_deref().is_some_and(|x| !is_hex64(x)) || !is_hex64(&t.hash) || t.slh.alg != SLH_ALG { return Err(Invalid::Malformed); }
+    let ends: BigInt = t.ends_unix_ns.parse().map_err(|_| Invalid::Malformed)?;
+    let _: BigInt = t.sealed_unix_ns.parse().map_err(|_| Invalid::Malformed)?;
+    let mut out = verify(b, keys, sha256)?;
+    let rec: &Receipt = if b.receipt == V5 { b.sealed.as_deref().ok_or(Invalid::Malformed)? } else { b };
+    let rns: BigInt = rec.unix_ns.parse().map_err(|_| Invalid::Malformed)?;
+    let _ = ns;
+    if BigInt::from(t.lune_index) != lune_index(&rns) || ends <= rns { return Err(Invalid::NotInTide); }
+    if !verify_inclusion(&receipt_leaf(rec), p.index, p.size, &p.proof, &t.root) { return Err(Invalid::NotInTide); }
+    let tb = tide_bytes(t);
+    if hex::encode(sha2::Sha256::digest(&tb)) != t.hash { return Err(Invalid::NotInTide); }
+    let pub_b64 = keys.get(&t.slh.key_id).ok_or(Invalid::UnknownKey)?;
+    let ok = match (b64(pub_b64), b64(&t.slh.signature)) { (Some(pk), Some(sig)) => verify_slh(&pk, &sig, &tb), _ => false };
+    if !ok { return Err(Invalid::BadSlhSignature); }
+    out.hash_based_tide = Some(t.lune.clone());
     Ok(out)
 }
 

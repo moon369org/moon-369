@@ -4,6 +4,7 @@
 //   npx moon369 sign <files...>               sign files; writes <file>.moonmark.json and prints each proof link
 //   npx moon369 sign --text "any text"        sign text exactly as given
 //   npx moon369 watch <folder> [--every 5]    seal every new or changed file in the folder, in batches, until stopped
+//   npx moon369 upgrade <files...>             add Moon's hash-based signature to receipts (v6) once their tide is sealed
 //   npx moon369 verify <file> [receipt]       check a file against its receipt (default <file>.moonmark.json)
 //   npx moon369 audit [--mirror dir] [--from lune]  check the whole Tideline yourself; optionally keep a copy
 // Options: --key <api key> (or MOON_KEY), --label <text>, --json. MOON_API changes the API base.
@@ -11,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, writeFile, stat, mkdir, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { moonmark, verify, fetchKeys, auditTideline, tideBytes, sealMany, createSealer } from '../dist/index.js';
+import { moonmark, verify, fetchKeys, auditTideline, tideBytes, sealMany, createSealer, upgrade } from '../dist/index.js';
 
 const API = (process.env.MOON_API || 'https://api.moon369.org').replace(/\/$/, '');
 const argv = process.argv.slice(2);
@@ -95,6 +96,25 @@ if (cmd === 'now') {
   const stop = async () => { await sealer.close(); if (!asJson) console.log(`\nStopped. ${total} files sealed.`); process.exit(0); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
   for (;;) { await scan().catch((e) => console.error(e.message)); await new Promise((r) => setTimeout(r, Math.max(1, every) * 1000)); }
+} else if (cmd === 'upgrade') {
+  // Upgrade receipts to v6: each gets a hash-only proof up to Moon's SLH-DSA signature on its tide.
+  if (!argv.length) die('Usage: moon369 upgrade <file or receipt.json>...', 2);
+  const out = [];
+  for (const a of argv) {
+    const path = a.endsWith('.json') ? a : a + '.moonmark.json';
+    let r; try { r = JSON.parse(await readFile(path, 'utf8')); } catch { console.error(`No receipt at ${path}`); out.push({ file: a, status: 'missing' }); continue; }
+    if (r && r.receipt && typeof r.receipt === 'object') r = r.receipt;
+    if (r.receipt === 'moonmark-receipt/6') { out.push({ file: a, status: 'already' }); if (!asJson) console.log(`already v6  ${a}`); continue; }
+    const res = await upgrade(r, { api: API }).catch((e) => ({ status: 'error', error: e.message }));
+    if (res.status === 'upgraded') {
+      await writeFile(path, JSON.stringify(res.receipt, null, 2) + '\n');
+      if (!asJson) console.log(`upgraded    ${a}  (tide ${res.receipt.tide.lune})`);
+    } else if (res.status === 'pending') { if (!asJson) console.log(`pending     ${a}  ${res.seals_after_utc ? 'its tide seals ' + res.seals_after_utc : (res.note ?? '')}`); }
+    else console.error(`could not upgrade ${a}: ${res.error}`);
+    out.push({ file: a, status: res.status });
+  }
+  if (asJson) console.log(JSON.stringify(out, null, 2));
+  process.exit(out.some((x) => x.status === 'error' || x.status === 'missing') ? 1 : 0);
 } else if (cmd === 'verify') {
   const [f, rf] = argv;
   if (!f) die('Usage: moon369 verify <file> [receipt.json]', 2);
@@ -104,7 +124,7 @@ if (cmd === 'now') {
   const keys = await fetchKeys(API + '/v1/keys');
   const res = await verify(rc, { keys, sha256: await shaFile(f) });
   if (asJson) console.log(JSON.stringify(res, (k, v) => typeof v === 'bigint' ? v.toString() : v, 2));
-  else if (res.valid) console.log(`VALID: ${basename(f)} existed at Moonmark ${res.moonmark}. The file matches and Moon's signatures check out.`);
+  else if (res.valid) console.log(`VALID: ${basename(f)} existed at Moonmark ${res.moonmark}. The file matches and Moon's signatures check out.${res.hash_based ? ` It is also in tide ${res.tide.lune}, signed with Moon's hash-based key.` : ''}`);
   else console.log(`INVALID: ${res.reason.replace(/_/g, ' ')}`);
   process.exit(res.valid ? 0 : 1);
 } else if (cmd === 'audit') {
@@ -127,6 +147,6 @@ if (cmd === 'now') {
   }
   process.exit(rep.ok ? 0 : 1);
 } else {
-  console.log('moon369: Moon time and signed Moonmarks\n  moon369 now\n  moon369 sign <files...>  |  moon369 sign --text "..."\n  moon369 watch <folder> [--every 5]\n  moon369 verify <file> [receipt.json]\n  moon369 audit [--mirror <dir>] [--from <lune>]\nOptions: --key <api key> (or MOON_KEY), --label <text>, --json   Docs: https://moon369.org/api');
+  console.log('moon369: Moon time and signed Moonmarks\n  moon369 now\n  moon369 sign <files...>  |  moon369 sign --text "..."\n  moon369 watch <folder> [--every 5]\n  moon369 upgrade <files...>\n  moon369 verify <file> [receipt.json]\n  moon369 audit [--mirror <dir>] [--from <lune>]\nOptions: --key <api key> (or MOON_KEY), --label <text>, --json   Docs: https://moon369.org/api');
   process.exit(cmd ? 2 : 0);
 }

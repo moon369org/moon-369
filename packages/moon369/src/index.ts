@@ -18,6 +18,7 @@ export {
 export { verify, verifyBeacon, beaconRoundTime, fingerprint, fetchKeys, signedBytes, RECEIPT_VERSION, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_V5, BATCH_V1, batchCommitment, PQ_ALG, PQ_ALG_87, verifyPq, QUICKNET, KEYS_URL, type Receipt, type Beacon, type BeaconChain, type KeySet, type PqAlg, type VerifyResult, type VerifyOptions, type BatchReceipt } from './receipt.js';
 export { fileLeaf, buildTree } from './merkle.js';
 export { createSealer, sealMany, type Sealer, type SealerOptions } from './batch.js';
+export { upgrade, verifyV6, verifySlh, RECEIPT_V6, SLH_ALG, type ReceiptV6 } from './v6.js';
 
 /** A moment: a Date, Unix milliseconds (number), Unix nanoseconds (bigint), or an ISO string. Default: now. */
 export type Moment = Date | number | bigint | string;

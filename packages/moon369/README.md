@@ -28,6 +28,7 @@ npx moon369 now                         # the current Moonmark
 npx moon369 sign dist/app.zip model.bin   # sign files: writes <file>.moonmark.json, prints each proof link
 npx moon369 sign --text "We agree to the terms."
 npx moon369 watch ./contracts --key $MOON_KEY   # seal every new or changed file, in batches, until stopped
+npx moon369 upgrade dist/app.zip          # add Moon's hash-based signature (v6) once the receipt's tide seals
 npx moon369 verify dist/app.zip           # VALID: app.zip existed at Moonmark ...
 npx moon369 audit                         # re-check every tide in the Tideline from scratch
 npx moon369 audit --mirror ./tideline     # ...and keep your own copy, with Bitcoin proofs
@@ -68,6 +69,20 @@ With `keys` passed in, verification is fully offline. Without them, `verify` fet
 Every receipt also carries the latest round of [drand](https://drand.love) quicknet, public randomness from the League of Entropy that no one can know in advance. `verify` checks it against drand's public key and returns `not_before`: the earliest moment the receipt could have been signed.
 
 Receipts are hybrid: signed with Ed25519 and with ML-DSA, NIST's post-quantum standard (ML-DSA-65 in v3 receipts, ML-DSA-87 in v4, the parameter set NSA's CNSA 2.0 requires). `verify` checks both and returns `post_quantum: true`. Every receipt version Moon has issued stays verifiable.
+
+## Hash-based receipts (v6)
+
+Moon signs each tide, once a lune, with a third key: SLH-DSA-SHA2-256s (FIPS 205), which relies on SHA-256 alone. Once a receipt's tide has sealed, `upgrade()` returns a v6 receipt: the original, its Merkle path into the tide and the tide's hash-based signature. `verify()` checks the whole path and returns `hash_based: true`, so the receipt keeps proving the file existed by the end of that lune even if elliptic curves and lattices both fall.
+
+```js
+import { upgrade, verify } from 'moon369';
+
+const up = await upgrade(receipt);          // { status: 'pending', seals_after_utc } until the tide seals
+if (up.status === 'upgraded') save(up.receipt);
+await verify(up.receipt, { content: file }); // { valid: true, hash_based: true, tide: { lune, hash }, ... }
+```
+
+A v6 receipt is about 45 KB, most of it the hash-based signature.
 
 ## Sealing in batches
 

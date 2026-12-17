@@ -2321,6 +2321,14 @@
     "Every co-signature is saved in your witness's folder, or committed to your repository on GitHub, a history Moon can't edit.": "Ogni cofirma viene salvata nella cartella del tuo testimone, o nel tuo repository su GitHub, una storia che Moon non può modificare.",
     "your witness refuses to sign and writes ALERT.json. Please publish it and email moon369org@proton.me.": "il tuo testimone si rifiuta di firmare e scrive ALERT.json. Pubblicalo e scrivi a moon369org@proton.me.",
     "Every witness is public.": "Ogni testimone è pubblico.",
-    "See them all on the Tideline": "Vedili tutti sulla Tideline"
+    "See them all on the Tideline": "Vedili tutti sulla Tideline",
+    "Hash-based key": "Chiave basata su hash",
+    "Hash-based key vouched for": "Chiave basata su hash garantita",
+    "The Ed25519 and ML-DSA keys live in AWS KMS hardware and cannot be exported. The hash-based key signs each tide once.": "Le chiavi Ed25519 e ML-DSA risiedono nell'hardware di AWS KMS e non possono essere esportate. La chiave basata su hash firma ogni marea una volta.",
+    "Tides with the hash-based signature": "Maree con la firma basata su hash",
+    "Newest hash-based signature": "Firma basata su hash più recente",
+    "checked here": "verificata qui",
+    "does not check out": "non torna",
+    "Signed by an unknown key": "Firmata da una chiave sconosciuta"
   }
 };

@@ -40,9 +40,9 @@ export const PQ_OF: Record<string, PqAlg> = { [RECEIPT_V3]: PQ_ALG, [RECEIPT_V4]
 /** Raw public key sizes: Ed25519 32, ML-DSA-65 1,952, ML-DSA-87 2,592 bytes. */
 export const PUB_LEN: Record<'Ed25519' | PqAlg, number> = { 'Ed25519': 32, [PQ_ALG]: 1952, [PQ_ALG_87]: 2592 };
 /** The algorithm of a published public key, from its length. */
-export const algOfKey = (b64url: string): 'Ed25519' | PqAlg | null => {
+export const algOfKey = (b64url: string): 'Ed25519' | PqAlg | 'SLH-DSA-SHA2-256s' | null => {
   const n = Buffer.from(b64url, 'base64url').length;
-  return n === 32 ? 'Ed25519' : n === 1952 ? PQ_ALG : n === 2592 ? PQ_ALG_87 : null;
+  return n === 32 ? 'Ed25519' : n === 1952 ? PQ_ALG : n === 2592 ? PQ_ALG_87 : n === 64 ? 'SLH-DSA-SHA2-256s' : null;
 };
 const mldsa = (alg: string | undefined) => (alg === PQ_ALG_87 ? ml_dsa87 : ml_dsa65);
 /** Check an ML-DSA signature with the parameter set its algorithm names. */

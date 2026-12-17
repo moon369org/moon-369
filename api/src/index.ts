@@ -18,6 +18,8 @@ import { hashKey, newKey, type KeyWriter } from './keys.js';
 import { mcp } from './mcp.js';
 import { eventLinks, eventIcs, cleanEventName } from './event.js';
 import { RESEAL, resealFingerprint } from './reseal.js';
+import { SlhSigner, SLH_ALG } from './slh.js';
+import { verifyAny, upgradeTo6, recordedOf, RECEIPT_V6, type ReceiptV6 } from './v6.js';
 import { parseStatement, statementSha, newPrintIds, type EditionStore } from './editions.js';
 import { type EventStore, eventId, isEventKey, isEventId } from './events.js';
 import { type StayStore, type StayDoor, type Stay, type StayVisit, passBytes, stayPin, passWindow, stayWindow, checkStayCode, ownerOk, newSecret, validTz, zoned, dayNumber, visitStatement as stayVisitStatement, CODE_MS, CODE_SLACK, MAX_STAYS } from './stays.js';
@@ -26,14 +28,14 @@ import { makeRegistration, publicRegistration, isPhash, phashKind, hamming, band
 import { svgToPng } from './png.js';
 import { badgeSvg, receiptFromLink } from './badge.js';
 import { quantumCheck, QCheckError, realDeps as qDeps, type QDeps } from './qcheck.js';
-import { signResponse, SIGNED_TYPE, type SignedResponse, type KeyEndorsement } from './signed-response.js';
+import { signResponse, endorseKeys, SIGNED_TYPE, type SignedResponse, type KeyEndorsement } from './signed-response.js';
 import { Signer, verifyReceipt, isSha256Hex, RECEIPT_V1, RECEIPT_V2, RECEIPT_V3, RECEIPT_V4, RECEIPT_V5, RECEIPTS_ACCEPTED, MAX_BATCH, batchCommitment, PQ_OF, PQ_ALG_87, algOfKey, type Receipt, type BatchReceipt } from './receipt.js';
 import { QUICKNET, BEACON_NETWORK, roundTimeNs, type Beacon, type Chain } from './beacon.js';
 import { checkLinkedFile, FileCheckError } from './filecheck.js';
 import { tidesNear } from './tides.js';
 import { WITNESSES } from './witnesses.js';
 import { witnessStatus, checkSubmission, checkObservation, type WitnessSet } from './witness.js';
-import { TIDELINE, record, sealDue, sealIfDue, stats as tideStats, upgradeBitcoin, checkpointSoon, proofFor, parseLune, luneLabel, luneOf, luneEndNs, tideBytes, type TideStore, type Anchorer, type BitcoinStamper } from './tideline.js';
+import { TIDELINE, record, sealDue, sealIfDue, slhBackfill, tideWithSlh, stats as tideStats, upgradeBitcoin, checkpointSoon, proofFor, parseLune, luneLabel, luneOf, luneEndNs, tideBytes, type TideStore, type Anchorer, type BitcoinStamper } from './tideline.js';
 
 /** max overrides the limiter's default requests per minute (used for per-key limits). */
 export interface RateLimiter { limit(o: { key: string; max?: number }): Promise<{ success: boolean }> }
@@ -65,6 +67,8 @@ export interface Env {
   BEACON?: (nowNs: bigint) => Promise<Beacon | null>;
   /** The Tideline store. Without it, receipts aren't logged and /v1/tideline answers 503. */
   TIDES?: TideStore;
+  /** Moon's hash-based key (SLH-DSA-SHA2-256s): signs each tide once. Optional. */
+  SLH?: SlhSigner;
   /** Tideline witnesses (default: src/witnesses.ts). Tests only. */
   WITNESSES?: WitnessSet;
   /** Anchors each sealed tide (XRP Ledger). Optional. */
@@ -144,7 +148,11 @@ export const AUTO_SEAL_EVERY_MS = 60_000;
 export function autoSeal(env: Env, nowMs = Date.now()): boolean {
   if (!env.TIDES || !env.SIGNER || !env.DEFER || nowMs - lastSealCheckMs < AUTO_SEAL_EVERY_MS) return false;
   lastSealCheckMs = nowMs;
-  env.DEFER(sealIfDue(env.TIDES, env.SIGNER, nowUnixNs(), env.ANCHOR, env.BITCOIN).catch(() => null));
+  const tides = env.TIDES, slh = env.SLH;
+  env.DEFER(sealIfDue(tides, env.SIGNER, nowUnixNs(), env.ANCHOR, env.BITCOIN, slh)
+    // Then give one older tide its hash-based signature, if any still lack one (a few seconds; one instance at a time).
+    .then(async () => { if (slh && await tides.lock('slh-backfill', 60)) await slhBackfill(tides, slh, 1); })
+    .catch(() => null));
   return true;
 }
 export const resetAutoSeal = () => { lastSealCheckMs = 0; };
@@ -401,19 +409,28 @@ async function readJson(req: Request, max = 16_384): Promise<Record<string, unkn
 
 
 // ---------- Receipt checks and evidence ----------
-function knownKeys(env: Env): Record<string, string> {
+function knownKeys(env: Env, withSlh = false): Record<string, string> {
   const keys: Record<string, string> = { ...(env.RETIRED_KEYS ?? {}) };
   if (env.SIGNER) { const i = env.SIGNER.info(); keys[i.key_id] = i.public_key; if (env.SIGNER.pq) { const q = env.SIGNER.pq.info(); keys[q.key_id] = q.public_key; } }
+  if (env.SLH && withSlh) keys[env.SLH.keyId] = env.SLH.publicKey;
   return keys;
 }
 
-/** Everything /v1/verify reports about a receipt. */
-/** The receipt Moon itself signed: the receipt, or for a v5 batch receipt, the receipt over its batch. */
-const sealedOf = (r: Receipt | BatchReceipt): Receipt => ((r as BatchReceipt).receipt === RECEIPT_V5 ? (r as BatchReceipt).sealed : (r as Receipt));
+/** Moon's current keys vouch for its hash-based key, so clients that follow endorsements from the first keys trust it too. Signed once per instance. */
+let slhEndorsed: { id: string; e: KeyEndorsement } | null = null;
+async function slhEndorsement(env: Env): Promise<KeyEndorsement> {
+  const id = env.SLH!.keyId + ':' + env.SIGNER!.keyId;
+  if (slhEndorsed?.id !== id) slhEndorsed = { id, e: await endorseKeys(env.SIGNER!, [{ key_id: env.SLH!.keyId, alg: SLH_ALG, public_key: env.SLH!.publicKey }] as KeyEndorsement['keys'], nowUnixNs()) };
+  return slhEndorsed.e;
+}
 
-function checkReceipt(r0: Receipt | BatchReceipt, sha256: unknown, env: Env) {
+/** The receipt Moon itself signed: the receipt; for v5, the receipt over its batch; for v6, that of its base. */
+const sealedOf = (r: Receipt | BatchReceipt | ReceiptV6): Receipt => ((r as ReceiptV6).receipt === RECEIPT_V6 ? recordedOf((r as ReceiptV6).base) : recordedOf(r as Receipt | BatchReceipt));
+
+/** Everything /v1/verify reports about a receipt. */
+function checkReceipt(r0: Receipt | BatchReceipt | ReceiptV6, sha256: unknown, env: Env) {
   const r = r0 as Receipt;
-  let out = verifyReceipt(r0, knownKeys(env), env.BEACON_CHAIN);
+  let out: ReturnType<typeof verifyAny> = verifyAny(r0, knownKeys(env, (r0 as ReceiptV6).receipt === RECEIPT_V6), env.BEACON_CHAIN);
   const inner = out.valid ? sealedOf(r0) : r;
   if (out.valid) {
     // The signed moonmark must be the same moment as the signed unix_ns.
@@ -425,8 +442,10 @@ function checkReceipt(r0: Receipt | BatchReceipt, sha256: unknown, env: Env) {
     const want = typeof sha256 === 'string' ? sha256.toLowerCase() : '';
     if (want !== r.sha256) out = { valid: false, reason: 'content_mismatch' };
   }
-  const { not_before_unix_ns, beacon_round, post_quantum, batch, ...rest } = out;
-  return { ...rest, ...(out.valid ? { moonmark: r.moonmark, utc: unixNsToIso(BigInt(r.unix_ns)), key_id: inner.key_id, ...(batch ? { batch } : {}), ...(post_quantum !== undefined ? { signatures: post_quantum ? ['Ed25519', PQ_OF[inner.receipt]] : ['Ed25519'], post_quantum } : { signatures: ['Ed25519'] }), ...(not_before_unix_ns ? { not_before: { utc: unixNsToIso(BigInt(not_before_unix_ns)), unix_ns: not_before_unix_ns, beacon: BEACON_NETWORK, round: beacon_round } } : {}) } : {}) };
+  const { not_before_unix_ns, beacon_round, post_quantum, batch, hash_based, tide, ...rest } = out as typeof out & { hash_based?: boolean; tide?: { lune: string; hash: string } };
+  const sigs = post_quantum ? ['Ed25519', PQ_OF[inner.receipt]] : ['Ed25519'];
+  if (hash_based) sigs.push(SLH_ALG);
+  return { ...rest, ...(out.valid ? { moonmark: r.moonmark, utc: unixNsToIso(BigInt(r.unix_ns)), key_id: inner.key_id, ...(batch ? { batch } : {}), signatures: sigs, ...(post_quantum !== undefined ? { post_quantum } : {}), ...(hash_based ? { hash_based: true, tide } : {}), ...(not_before_unix_ns ? { not_before: { utc: unixNsToIso(BigInt(not_before_unix_ns)), unix_ns: not_before_unix_ns, beacon: BEACON_NETWORK, round: beacon_round } } : {}) } : {}) };
 }
 
 /** JSON with keys sorted at every level, so the signed bytes are the same everywhere. */
@@ -945,12 +964,12 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
     if (gate instanceof Response) return gate;
     return tsaResponse(req, env, { 'X-Moon-Plan': gate.plan }, registrantOf(gate));
   }
-  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/sign/root` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify` || path === `/${API_VERSION}/witness/cosign` || path === `/${API_VERSION}/observe`;
+  const postOnly = path.startsWith(`/${API_VERSION}/admin/`) || path === `/${API_VERSION}/api-keys` || path === `/${API_VERSION}/sign` || path === `/${API_VERSION}/sign/batch` || path === `/${API_VERSION}/sign/root` || path === `/${API_VERSION}/upgrade` || path === `/${API_VERSION}/lookup/similar` || path === `/${API_VERSION}/verify` || path === `/${API_VERSION}/verify/batch` || path === `/${API_VERSION}/evidence` || path === `/${API_VERSION}/tideline/proof` || path === `/${API_VERSION}/editions` || path === `/${API_VERSION}/reseal` || path === `/${API_VERSION}/reseal/verify` || path === `/${API_VERSION}/field/sign` || path === `/${API_VERSION}/field/verify` || path === `/${API_VERSION}/custody/sign` || path === `/${API_VERSION}/custody/verify` || path === `/${API_VERSION}/witness/cosign` || path === `/${API_VERSION}/observe`;
   const either = path === `/${API_VERSION}/tickets` || path.startsWith(`/${API_VERSION}/tickets/`) || path === `/${API_VERSION}/passes` || path.startsWith(`/${API_VERSION}/passes/`) || path === `/${API_VERSION}/stays` || path.startsWith(`/${API_VERSION}/stays/`) || path.startsWith(`/${API_VERSION}/events/`);   // tickets, passes, stays and events: GET to read, POST to change
   if (!either && (postOnly ? req.method !== 'POST' : (req.method !== 'GET' && req.method !== 'HEAD')))
     return json({ error: { code: 'method_not_allowed', message: postOnly ? 'Use POST with a JSON body' : 'Use GET' } }, 405, postOnly ? { Allow: 'POST, OPTIONS' } : {});
 
-  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', '/v1/witnesses', 'POST /v1/witness/cosign', '/v1/observers', 'POST /v1/observe', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', 'POST /v1/sign/root', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
+  if (path === '/' ) return json({ name: 'Moon API', version: API_VERSION, spec: SPEC_VERSION, docs: '/v1/spec', endpoints: ['/v1/now', '/v1/moonmark', '/v1/m/{moonmark}', '/v1/full-moons', '/v1/full-moons/next', '/v1/convert', '/v1/to-unix', '/v1/cycle/{cycle}', '/v1/spec', '/v1/moon.svg', '/v1/moon.png', '/v1/badge.svg?link=', '/v1/quantum-check?host=', '/v1/card.svg', '/v1/card.png', '/v1/keys', '/v1/me', 'POST /v1/sign', 'POST /v1/verify', 'POST /v1/verify/batch', 'POST /v1/field/sign', 'POST /v1/field/verify', 'POST /v1/custody/sign', 'POST /v1/custody/verify', '/v1/tideline', '/v1/tideline/{lune}', 'POST /v1/tideline/proof', '/v1/witnesses', 'POST /v1/witness/cosign', '/v1/observers', 'POST /v1/observe', 'POST /v1/evidence', 'POST /v1/tsa (RFC 3161)', '/v1/tsa', 'POST /v1/sign/batch', 'POST /v1/sign/root', 'POST /v1/upgrade', '/v1/lookup/{sha256}', 'POST /v1/lookup/similar', '/v1/night', '/v1/night.png', '/v1/eclipses', '/v1/eclipses/next', '/v1/eclipses/{date}', '/v1/eclipses.csv', '/v1/eclipse.svg', '/v1/eclipse.png', 'POST /v1/api-keys', '/v1/search?q=', '/v1/registrants/{name}', '/v1/drift', '/v1/status', '/v1/stats', '/v1/file-check?url=&sha256=', '/v1/event', '/v1/event.ics', 'POST /v1/reseal', 'POST /v1/reseal/verify', 'POST /v1/editions', '/v1/editions/{statement}/{print}', 'POST /v1/tickets', '/v1/tickets/{event}', 'POST /v1/tickets/{event}/issue', '/v1/tickets/{event}/{ticket}', 'POST /v1/tickets/{event}/door', 'POST /v1/tickets/{event}/checkin', 'POST /v1/passes', 'POST /v1/passes/{place}/invite', 'POST /v1/passes/{place}/join', 'POST /v1/passes/{place}/members', 'POST /v1/passes/{place}/renew', 'POST /v1/passes/{place}/cancel', 'POST /v1/passes/{place}/door', 'POST /v1/passes/{place}/checkin', '/v1/passes/{place}/{pass}', 'POST /v1/stays', 'POST /v1/stays/{door}/book', 'POST /v1/stays/{door}/join', 'POST /v1/stays/{door}/pass', 'POST /v1/stays/{door}/host', 'POST /v1/stays/{door}/cancel', 'POST /v1/stays/{door}/lock', 'POST /v1/stays/{door}/log', '/v1/stays/{door}/{stay}', 'POST /mcp (Model Context Protocol)'] });
   if (path === '/health') return json({ ok: true });
 
   if (path.startsWith(`/${API_VERSION}/admin/`)) return adminRoute(req, env, path);
@@ -1219,9 +1238,11 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
         const keys = [
           ...(env.SIGNER ? [env.SIGNER.info()] : []),
           ...(env.SIGNER?.pq ? [env.SIGNER.pq.info()] : []),
+          ...(env.SLH ? [{ ...env.SLH.info(), use: 'tides' }] : []),
           ...Object.entries(env.RETIRED_KEYS ?? {}).map(([key_id, public_key]) => ({ key_id, alg: algOfKey(public_key) ?? 'unknown', public_key, status: 'retired' })),
         ];
-        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: RECEIPTS_ACCEPTED, keys, ...(env.ENDORSEMENTS?.length ? { endorsements: env.ENDORSEMENTS } : {}), signed_responses: env.SIGNER?.pq ? 'add ?signed=1 to any JSON request' : 'unavailable', signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+        const endorsements = [...(env.ENDORSEMENTS ?? []), ...(env.SLH && env.SIGNER?.pq ? [await slhEndorsement(env)] : [])];
+        return json({ receipt: env.SIGNER?.pq ? (env.SIGNER.pqAlg === PQ_ALG_87 ? RECEIPT_V4 : RECEIPT_V3) : env.BEACON ? RECEIPT_V2 : RECEIPT_V1, receipts_accepted: [...RECEIPTS_ACCEPTED, RECEIPT_V6], keys, ...(endorsements.length ? { endorsements } : {}), signed_responses: env.SIGNER?.pq ? 'add ?signed=1 to any JSON request' : 'unavailable', signing: env.SIGNER ? (env.SIGNER.pq ? 'hybrid' : 'enabled') : 'not_configured' }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
       }
 
       case path === `/${API_VERSION}/api-keys`: {
@@ -1396,7 +1417,7 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
       }
 
       case path === `/${API_VERSION}/verify`: {
-        const body = await readJson(req);
+        const body = await readJson(req, 131_072);   // a v6 receipt carries a ~40 KB hash-based signature
         // Accept the receipt itself, or { receipt: {...} }. A bare receipt has its own "receipt" field: the version string.
         const r = (body.receipt && typeof body.receipt === 'object' ? body.receipt : body) as Receipt;
         return json(checkReceipt(r, body.sha256, env), 200, { 'Cache-Control': 'no-store', ...planHdr });
@@ -1483,7 +1504,7 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
 
       case path === `/${API_VERSION}/evidence`: {
         if (!env.SIGNER) throw new HttpError(503, 'signing_unavailable', 'Signing is not configured on this deployment');
-        const body = await readJson(req);
+        const body = await readJson(req, 131_072);
         const r = (body.receipt && typeof body.receipt === 'object' ? body.receipt : body) as Receipt;
         return json(await evidence(r, body.sha256, env), 200, { 'Cache-Control': 'no-store', ...planHdr });
       }
@@ -1491,9 +1512,29 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
       case path === `/${API_VERSION}/tideline/seal`: {
         if (!env.CRON_SECRET || req.headers.get('Authorization') !== `Bearer ${env.CRON_SECRET}`) throw new HttpError(403, 'forbidden', 'Sealing runs on Moon\'s schedule');
         if (!env.TIDES || !env.SIGNER) throw new HttpError(503, 'tideline_unavailable', 'The Tideline is not configured on this deployment');
-        const sealed = await sealDue(env.TIDES, env.SIGNER, nowUnixNs(), env.ANCHOR, 40, env.BITCOIN);
+        const sealed = await sealDue(env.TIDES, env.SIGNER, nowUnixNs(), env.ANCHOR, 40, env.BITCOIN, env.SLH);
         const confirmed = env.BITCOIN ? await upgradeBitcoin(env.TIDES, env.BITCOIN) : [];
-        return json({ sealed: sealed.map((t) => ({ lune: t.lune, size: t.size, hash: t.hash, anchored: !!t.anchor, bitcoin: t.bitcoin?.status ?? null })), bitcoin_confirmed: confirmed }, 200, { 'Cache-Control': 'no-store' });
+        const hashSigned = env.SLH && await env.TIDES.lock('slh-backfill', 60) ? await slhBackfill(env.TIDES, env.SLH, 2) : [];
+        return json({ sealed: sealed.map((t) => ({ lune: t.lune, size: t.size, hash: t.hash, anchored: !!t.anchor, bitcoin: t.bitcoin?.status ?? null })), bitcoin_confirmed: confirmed, hash_signed: hashSigned }, 200, { 'Cache-Control': 'no-store' });
+      }
+
+      case path === `/${API_VERSION}/upgrade`: {
+        // Upgrade any receipt (v1 to v5) to v6 once its tide is sealed and hash-signed: the receipt plus a hash-only path to Moon's SLH-DSA signature.
+        if (!env.TIDES) throw new HttpError(503, 'tideline_unavailable', 'The Tideline is not configured on this deployment');
+        const body = await readJson(req, 131_072);
+        const r = (body.receipt && typeof body.receipt === 'object' ? body.receipt : body) as Receipt | BatchReceipt;
+        if (!r || typeof r !== 'object' || typeof r.receipt !== 'string') throw new HttpError(400, 'bad_param', 'Send a Moon receipt: { "receipt": { ... } }');
+        if ((r.receipt as string) === RECEIPT_V6) return json({ status: 'upgraded', receipt: r }, 200, { 'Cache-Control': 'no-store', ...planHdr });
+        const check = checkReceipt(r, undefined, env);
+        if (!check.valid) throw new HttpError(422, 'invalid_receipt', `This receipt does not check out (${check.reason}), so it cannot be upgraded`);
+        const rec = recordedOf(r);
+        const p = await proofFor(env.TIDES, rec) as Record<string, any>;
+        if (p.status === 'not_found') throw new HttpError(404, 'not_in_tideline', 'This receipt is not in the Tideline');
+        if (p.status !== 'sealed') return json({ status: 'pending', lune: p.lune, seals_after_utc: p.seals_after_utc ?? unixNsToIso(luneEndNs(luneOf(BigInt(rec.unix_ns)))), note: 'Its tide seals when the lune ends. Upgrade it after that.' }, 202, { 'Cache-Control': 'no-store', ...planHdr });
+        const tide = await tideWithSlh(env.TIDES, luneOf(BigInt(rec.unix_ns)));
+        if (!tide?.slh) return json({ status: 'pending', lune: p.lune, note: 'Its tide is sealed but not yet signed with Moon\'s hash-based key. Try again later.' }, 202, { 'Cache-Control': 'no-store', ...planHdr });
+        const v6 = upgradeTo6(r, { index: p.index, size: p.size, path: p.path }, tide as typeof tide & { slh: NonNullable<typeof tide.slh> });
+        return json({ status: 'upgraded', receipt: v6 }, 200, { 'Cache-Control': 'no-store', ...planHdr });
       }
 
       case path === `/${API_VERSION}/tideline/proof`: {
@@ -1659,8 +1700,9 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
           idx = [];
           if (head !== null) for (let i = after + 1; i <= head && idx.length < limit; i++) idx.push(i);
         } else idx = await env.TIDES.recent(30);
-        const [found, cos, obs] = await Promise.all([Promise.all(idx.map((i) => env.TIDES!.getTide(i))), env.TIDES.cosigsMany(idx), env.TIDES.observerCounts(idx)]);
-        const tides = found.map((t, i) => (t ? { ...t, witnesses: witnessStatus(t, cos[i], W), observers: obs[i] } : null)).filter(Boolean);
+        const [found, cos, obs, hs] = await Promise.all([Promise.all(idx.map((i) => env.TIDES!.getTide(i))), env.TIDES.cosigsMany(idx), env.TIDES.observerCounts(idx), env.TIDES.hasSlh(idx)]);
+        // hash_signed: the tide also carries Moon's SLH-DSA signature (about 40 KB, so it is only in /v1/tideline/<lune>).
+        const tides = found.map((t, i) => (t ? { ...t, witnesses: witnessStatus(t, cos[i], W), observers: obs[i], hash_signed: hs[i] } : null)).filter(Boolean);
         if (afterQ !== null) return json({ tideline: TIDELINE, after: Number(afterQ), tides }, 200, { 'Cache-Control': 'public, max-age=30', ...planHdr });
         const open = luneOf(nowUnixNs());
         return json({ tideline: TIDELINE, about: 'Every lune, Moon seals its signed Moonmarks into a tide: a Merkle root of every receipt, chained to the previous tide and signed with Moon\'s keys.', open_lune: luneLabel(open), seals_after_utc: unixNsToIso(luneEndNs(open)), anchoring: { xrpl: !!env.ANCHOR, bitcoin: !!env.BITCOIN }, witnesses: { quorum: W.quorum, registered: W.witnesses.length, list: '/v1/witnesses' }, head: tides[0] ?? null, tides }, 200, { 'Cache-Control': 'public, max-age=60', ...planHdr });
@@ -1734,8 +1776,8 @@ async function handleInner(req: Request, env: Env = {}): Promise<Response> {
           const all = await env.TIDES.leaves(lune), MAXS = 5000;
           const entries = all.slice(0, MAXS).map((leaf, index) => ({ index, leaf }));
           const witnesses = witnessStatus(tide, await env.TIDES.cosigs(lune), env.WITNESSES ?? WITNESSES);
-          const [observers] = await env.TIDES.observerCounts([lune]);
-          return json({ ...tide, status: 'sealed', witnesses, observers, entries, ...(all.length > MAXS ? { entries_truncated: true } : {}) }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
+          const [[observers], slh] = await Promise.all([env.TIDES.observerCounts([lune]), env.TIDES.getSlh(lune)]);
+          return json({ ...tide, ...(slh ? { slh } : {}), status: 'sealed', witnesses, observers, entries, ...(all.length > MAXS ? { entries_truncated: true } : {}) }, 200, { 'Cache-Control': 'public, max-age=300', ...planHdr });
         }
         const leaves = await env.TIDES.leaves(lune), size = leaves.length;
         const last = (await env.TIDES.checkpoints(lune)).at(-1) ?? null;

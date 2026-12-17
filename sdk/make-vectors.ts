@@ -2,6 +2,9 @@ import { generateKeyPairSync, randomBytes, createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { Signer, PqSigner, batchCommitment, batchReceipt, type KeySigner } from '../api/src/receipt';
 import { leafHash, merkleRoot, inclusionProof, fromHex } from '../api/src/merkle';
+import { memoryStore, record, sealDue, proofFor, luneOf, luneEndNs, tideWithSlh } from '../api/src/tideline';
+import { SlhSigner } from '../api/src/slh';
+import { upgradeTo6 } from '../api/src/v6';
 import { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { toMoon, formatMoonmark, toUnixNs, parseMoonmark } from '../api/src/moon';
 (async () => {
@@ -29,6 +32,15 @@ const files = [0, 1, 2, 3, 4].map((i) => (i === 2 ? sha : createHash('sha256').u
 const leaves = files.map((f) => leafHash(fromHex(f))), root = merkleRoot(leaves);
 const sealed = await ed4.sign(batchCommitment(root, files.length), mk, ns, beacon);
 const v5 = batchReceipt(sealed, sha, { root, size: files.length, index: 2, proof: inclusionProof(2, leaves) });
+// v6: the v4 receipt upgraded through its sealed tide, signed with a hash-based (SLH-DSA-SHA2-256s) key.
+const slh = new SlhSigner(new Uint8Array(randomBytes(96)));
+keys[slh.keyId] = slh.publicKey;
+const store = memoryStore();
+await record(store, v4); await record(store, sealed);
+await record(store, await ed4.sign(createHash('sha256').update('another file').digest('hex'), mk, ns + 5n, beacon));
+await sealDue(store, ed4, luneEndNs(luneOf(ns)) + 1_000_000_000n, undefined, 40, undefined, slh);
+const tp = await proofFor(store, v4) as { index: number; size: number; path: string[] };
+const v6 = upgradeTo6(v4, tp, (await tideWithSlh(store, luneOf(ns)))! as any);
 const clone = (x: unknown) => JSON.parse(JSON.stringify(x));
 const bad = (name: string, r: any, reason: string, mutate: (r: any) => void) => { const c = clone(r); mutate(c); return { name, receipt: c, reason }; };
 const conversions = [0n, 1n, -1n, 1700000000000000000n, 1794886514418000000n, 947182440000000000n, -62165308562978611200n, 4102444800123456789n].map((u) => {
@@ -39,7 +51,7 @@ const out = {
   text, sha256: sha, keys,
   beacon_chain: { network: 'drand-quicknet', public_key: '83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a', period: 3, genesis_time: 1692803367, dst: 'BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_' },
   conversions,
-  valid: [{ name: 'v4 hybrid (ML-DSA-87) with beacon', receipt: v4, not_before_round: 34027716, post_quantum: true }, { name: 'v5 batch (index 2 of 5), sealed by a v4 receipt', receipt: v5, not_before_round: 34027716, post_quantum: true, batch: { root, size: 5, index: 2 } }, { name: 'v3 hybrid with beacon', receipt: v3, not_before_round: 34027716, post_quantum: true }, { name: 'v2 with beacon', receipt: v2, not_before_round: 34027716 }, { name: 'v1', receipt: v1 }],
+  valid: [{ name: 'v6: the v4 receipt through its tide, hash-signed (SLH-DSA-SHA2-256s)', receipt: v6, not_before_round: 34027716, post_quantum: true, hash_based: true }, { name: 'v4 hybrid (ML-DSA-87) with beacon', receipt: v4, not_before_round: 34027716, post_quantum: true }, { name: 'v5 batch (index 2 of 5), sealed by a v4 receipt', receipt: v5, not_before_round: 34027716, post_quantum: true, batch: { root, size: 5, index: 2 } }, { name: 'v3 hybrid with beacon', receipt: v3, not_before_round: 34027716, post_quantum: true }, { name: 'v2 with beacon', receipt: v2, not_before_round: 34027716 }, { name: 'v1', receipt: v1 }],
   invalid: [
     bad('tampered sha256', v3, 'bad_signature', (r) => { r.sha256 = 'f' + r.sha256.slice(1); }),
     bad('tampered ed25519 signature', v1, 'bad_signature', (r) => { r.signature = (r.signature[0] === 'A' ? 'B' : 'A') + r.signature.slice(1); }),
@@ -56,6 +68,10 @@ const out = {
     bad('v5 another file', v5, 'not_in_batch', (r) => { r.sha256 = createHash('sha256').update('not in the batch').digest('hex'); }),
     bad('v5 moment differs from the sealed receipt', v5, 'moonmark_mismatch', (r) => { r.unix_ns = (ns + 1n).toString(); }),
     bad('v5 tampered batch signature', v5, 'bad_pq_signature', (r) => { const s0 = r.sealed.pq.signature; r.sealed.pq.signature = s0.slice(0, 5) + (s0[5] === 'A' ? 'B' : 'A') + s0.slice(6); }),
+    bad('v6 wrong index in its tide', v6, 'not_in_tide', (r) => { r.tideline.index = 1; }),
+    bad('v6 tampered tide', v6, 'not_in_tide', (r) => { r.tide.sealed_unix_ns = (BigInt(r.tide.sealed_unix_ns) + 1n).toString(); }),
+    bad('v6 tampered hash-based signature', v6, 'bad_slh_signature', (r) => { const s0 = r.tide.slh.signature; r.tide.slh.signature = s0.slice(0, 40) + (s0[40] === 'A' ? 'B' : 'A') + s0.slice(41); }),
+    bad('v6 base differs from the outer receipt', v6, 'moonmark_mismatch', (r) => { r.sha256 = createHash('sha256').update('else').digest('hex'); }),
     bad('unknown version', v1, 'unknown_version', (r) => { r.receipt = 'moonmark-receipt/9'; }),
   ],
   content: { matches: sha, other: createHash('sha256').update(text + '!').digest('hex'), reason: 'content_mismatch' },

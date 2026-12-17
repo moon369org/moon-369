@@ -40,7 +40,7 @@ const enc = new TextEncoder();
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const sha = (b: Uint8Array | string) => hex(sha256(typeof b === 'string' ? enc.encode(b) : b));
 const PQ_LEN: Record<string, number> = { 'ML-DSA-65': 1952, 'ML-DSA-87': 2592 };
-const algOf = (pub: string) => { const n = b64urlToBytes(pub).length; return n === 32 ? 'Ed25519' : n === 1952 ? 'ML-DSA-65' : n === 2592 ? 'ML-DSA-87' : null; };
+const algOf = (pub: string) => { const n = b64urlToBytes(pub).length; return n === 32 ? 'Ed25519' : n === 1952 ? 'ML-DSA-65' : n === 2592 ? 'ML-DSA-87' : n === 64 ? 'SLH-DSA-SHA2-256s' : null; };
 
 /** Both signatures over bytes, with keys from the trusted set only. */
 async function bothOk(bytes: Uint8Array, s: SigPart, trusted: KeySet): Promise<boolean> {

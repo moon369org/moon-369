@@ -49,7 +49,7 @@ export interface SignedResponse extends SigPart {
 export interface KeyEndorsement {
   endorsement: typeof ENDORSEMENT_V1;
   unix_ns: string;
-  keys: { key_id: string; alg: PublicKeyInfo['alg']; public_key: string }[];
+  keys: { key_id: string; alg: PublicKeyInfo['alg'] | 'SLH-DSA-SHA2-256s'; public_key: string }[];
   by: SigPart;
 }
 

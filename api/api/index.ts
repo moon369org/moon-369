@@ -20,6 +20,7 @@ import { stamp, upgrade, summarize } from '../src/ots.js';
 import { waitUntil } from '@vercel/functions';
 import { TsaSigner } from '../src/tsa.js';
 import { MOON_TSA_PEM } from '../src/tsa-certs.js';
+import { SlhSigner } from '../src/slh.js';
 
 // Upstash Redis, from the Vercel Marketplace (KV_*) or set by hand (UPSTASH_*). Shared by rate limits and the Tideline.
 const RL_URL = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
@@ -68,6 +69,9 @@ let KMS: ReturnType<typeof kmsFromEnv> = null;
 try { KMS = kmsFromEnv(process.env); } catch (e) { console.error('KMS signing is misconfigured:', (e as Error).message); KMS = null; }
 if (KMS) SIGNER = new Signer(KMS.ed, KMS.pq);
 else { try { if (process.env.MOON_SIGNING_KEY) SIGNER = new Signer(loadPrivateKey(process.env.MOON_SIGNING_KEY), PQ); } catch { SIGNER = undefined; } }
+// Moon's hash-based key (MOON_SLH_KEY: 96-byte SLH-DSA-SHA2-256s seed, base64). Signs each tide once; AWS KMS has no SLH-DSA, so it lives here.
+let SLH: SlhSigner | undefined;
+try { if (process.env.MOON_SLH_KEY) SLH = SlhSigner.fromEnv(process.env.MOON_SLH_KEY); } catch (e) { console.error('MOON_SLH_KEY is invalid:', (e as Error).message); SLH = undefined; }
 // Retired public keys, so old receipts keep verifying: JSON {"key_id":"base64url raw key"}.
 let RETIRED_KEYS: Record<string, string> | undefined;
 try { if (process.env.MOON_RETIRED_KEYS) RETIRED_KEYS = JSON.parse(process.env.MOON_RETIRED_KEYS); } catch { RETIRED_KEYS = undefined; }
@@ -112,6 +116,7 @@ const route = (req: Request) => {
     FREE_REQ_DAY,
     FREE_LIMITS: { per_min: FREE_PER_MIN, sign_per_day: FREE_SIGN_PER_DAY, req_per_day: FREE_REQ_PER_DAY },
     SIGNER,
+    SLH,
     RETIRED_KEYS,
     ENDORSEMENTS,
     BEACON,

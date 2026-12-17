@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Moon API
-  version: 1.15.0
+  version: 1.16.0
   summary: The open standard for time. The worldwide timestamp, locked to the moon.
   license: { name: MIT, identifier: MIT }
   description: |
@@ -214,6 +214,11 @@ paths:
       summary: 'A registered witness submits its co-signature on a sealed tide: Ed25519 over moon-witness/1, witness:<name>, key:<key_id>, lune:<lune>, index:<lune_index>, tide:<hash>, time:<unix seconds>, joined by newlines'
       requestBody: { content: { application/json: { schema: { type: object, required: [witness, lune, tide, time, signature], properties: { witness: { type: string }, lune: { type: string }, tide: { type: string }, time: { type: integer }, signature: { type: string } } } } } }
       responses: { '200': { description: 'accepted, with count, quorum and final' }, '403': { description: Unknown witness or bad signature }, '409': { description: Not this tide's hash } }
+  /v1/upgrade:
+    post:
+      summary: 'Upgrade a receipt (v1 to v5) to moonmark-receipt/6 once its tide is sealed and signed with Moon''s hash-based key (SLH-DSA-SHA2-256s): { receipt, sha256, moonmark, unix_ns, base, tideline: { index, size, proof }, tide: { tideline, lune, lune_index, size, root, prev, ends_unix_ns, sealed_unix_ns, hash, slh: { alg, key_id, signature } } }. Verifying the path from the receipt to the SLH-DSA signature needs only SHA-256.'
+      requestBody: { content: { application/json: { schema: { type: object, required: [receipt], properties: { receipt: { type: object } } } } } }
+      responses: { '200': { description: 'status upgraded, receipt (v6)' }, '202': { description: 'pending: the tide is not sealed or not hash-signed yet' }, '404': { description: Not in the Tideline }, '422': { description: The receipt does not check out } }
   /v1/sign/root:
     post:
       summary: 'Batch sealing: send the RFC 9162 Merkle root of many fingerprints (leaf = SHA-256(0x00 || raw 32-byte SHA-256)) and how many. Moon signs one receipt over the batch commitment, SHA-256 of "moon-batch/1", "root:<root>", "size:<size>" joined by newlines. Each file''s receipt is moonmark-receipt/5: { receipt, sha256, moonmark, unix_ns, batch: { root, size, index, proof }, sealed }. Needs an API key.'

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.0 (1928.06.08)
+
+- **Hash-based signatures, `moonmark-receipt/6`**: Moon now has a third key, **SLH-DSA-SHA2-256s** (FIPS 205), whose security rests on SHA-256 alone: no elliptic curves, no lattices. It signs each tide once when the tide seals (signing takes seconds and a signature is about 30 KB, so it is not used per receipt). Tides sealed before the key existed are signed by a background backfill; the tides themselves never change.
+- **`POST /v1/upgrade`** turns any receipt (v1 to v5) into a v6 receipt once its tide is sealed and hash-signed: the original receipt, its Merkle path into the tide, the tide's bytes and the SLH-DSA signature. Verifying it needs only hashes, so a v6 receipt keeps proving the file existed by the end of that lune even if both Ed25519 and ML-DSA fall. Returns 202 while the tide is still open.
+- `/v1/verify` and `/v1/evidence` accept v6 and report `hash_based: true`, the tide, and `SLH-DSA-SHA2-256s` among `signatures` (body limit raised to 128 KB for v6). `/v1/tideline/<lune>` carries the tide's `slh` signature; the list marks `hash_signed`. `/v1/keys` lists the key (`use: "tides"`) with an endorsement signed by the active Ed25519 and ML-DSA-87 keys. AWS KMS does not offer SLH-DSA, so this key lives in the API's environment (`MOON_SLH_KEY`).
+- moon369 (npm) 1.11.0: `upgrade()`, v6 in `verify()`, `verifySlh()`, and `moon369 upgrade <files...>`. Python 1.3.0, Go and Rust 1.3.0 verify v6 with a small built-in SLH-DSA verifier (SHA-256 and SHA-512 only, tested against the API's signatures); the shared vectors include v6.
+- The integrity page checks the hash-based key's endorsement and the newest tide's SLH-DSA signature in the browser.
+
 ## 1.15.0 (Moon 26, Lune 25, Year 1928)
 
 - **Batch sealing, `moonmark-receipt/5`**: **`POST /v1/sign/root`** signs one receipt over a whole batch. Your machine builds an RFC 9162 Merkle tree of the files' fingerprints and sends only the root and size; Moon signs the batch commitment (SHA-256 of `moon-batch/1`, `root:<root>`, `size:<size>`), with the same Ed25519 + ML-DSA-87 keys, recorded in the Tideline like any receipt. Each file gets a v5 receipt carrying its proof and Moon's signed receipt, checkable offline. One request and two signatures cover any number of files, so throughput no longer depends on how many signatures Moon can make. Needs an API key.

@@ -9,6 +9,7 @@ import { ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { toMoon, formatMoonmark } from './moon.js';
 import { signedFetch } from './signed.js';
 import { fileLeaf, verifyInclusion, hexOf } from './merkle.js';
+import { verifyV6, RECEIPT_V6, type ReceiptV6 } from './v6.js';
 
 export const RECEIPT_V1 = 'moonmark-receipt/1';
 export const RECEIPT_V2 = 'moonmark-receipt/2';
@@ -88,8 +89,10 @@ export const batchCommitment = (root: string, size: number): string => hexOf(sha
 export type KeySet = Record<string, string>;
 
 export type VerifyResult =
-  | { valid: true; moonmark: string; unix_ns: bigint; key_id: string; not_before?: { unix_ns: bigint; round: number }; post_quantum?: boolean; batch?: { root: string; size: number; index: number } }
-  | { valid: false; reason: 'not_a_receipt' | 'unknown_version' | 'malformed' | 'unknown_key' | 'bad_signature' | 'bad_pq_signature' | 'bad_beacon' | 'beacon_after_moment' | 'moonmark_mismatch' | 'content_mismatch' | 'not_in_batch' };
+  | { valid: true; moonmark: string; unix_ns: bigint; key_id: string; not_before?: { unix_ns: bigint; round: number }; post_quantum?: boolean; batch?: { root: string; size: number; index: number };
+      /** v6: the receipt also reaches Moon's hash-based (SLH-DSA) signature through its sealed tide. */
+      hash_based?: boolean; tide?: { lune: string; hash: string } }
+  | { valid: false; reason: 'not_a_receipt' | 'unknown_version' | 'malformed' | 'unknown_key' | 'bad_signature' | 'bad_pq_signature' | 'bad_beacon' | 'beacon_after_moment' | 'moonmark_mismatch' | 'content_mismatch' | 'not_in_batch' | 'not_in_tide' | 'bad_slh_signature' };
 
 const enc = new TextEncoder();
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -157,6 +160,7 @@ export async function verify(receipt: unknown, opts: VerifyOptions = {}): Promis
   const r = receipt as Partial<Receipt> | null;
   if (!r || typeof r !== 'object') return { valid: false, reason: 'not_a_receipt' };
   if ((r.receipt as string) === RECEIPT_V5) return verifyBatch(receipt as BatchReceipt, opts);
+  if ((r.receipt as string) === RECEIPT_V6) return verifyV6(receipt as ReceiptV6, { ...opts, keys: opts.keys ?? await fetchKeys() }) as Promise<VerifyResult>;
   if (r.receipt !== RECEIPT_V1 && r.receipt !== RECEIPT_V2 && r.receipt !== RECEIPT_V3 && r.receipt !== RECEIPT_V4) return { valid: false, reason: 'unknown_version' };
   const hybrid = r.receipt === RECEIPT_V3 || r.receipt === RECEIPT_V4;
   const b = r.beacon;

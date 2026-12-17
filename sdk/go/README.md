@@ -2,8 +2,9 @@
 
 Moon time and signed Moonmarks for Go. Exact to the nanosecond, the same answers as
 [api.moon369.org](https://moon369.org/api) and the `moon369` npm package, with offline verification of Moon's
-receipts: Ed25519, post-quantum ML-DSA-65 and ML-DSA-87, the public drand beacon, and v5 batch receipts
-(one file's Merkle proof into a batch Moon signed).
+receipts: Ed25519, post-quantum ML-DSA-65 and ML-DSA-87, the public drand beacon, v5 batch receipts
+(one file's Merkle proof into a batch Moon signed), and v6 receipts, checked up to Moon's hash-based
+SLH-DSA-SHA2-256s signature on their tide with a built-in verifier.
 
 ```sh
 go get github.com/moon369org/moon-369/sdk/go

@@ -2321,6 +2321,14 @@
     "Every co-signature is saved in your witness's folder, or committed to your repository on GitHub, a history Moon can't edit.": "Chaque cosignature est enregistrée dans le dossier de votre témoin, ou dans votre dépôt GitHub, un historique que Moon ne peut pas modifier.",
     "your witness refuses to sign and writes ALERT.json. Please publish it and email moon369org@proton.me.": "votre témoin refuse de signer et écrit ALERT.json. Publiez-le et écrivez à moon369org@proton.me.",
     "Every witness is public.": "Chaque témoin est public.",
-    "See them all on the Tideline": "Les voir tous sur la Tideline"
+    "See them all on the Tideline": "Les voir tous sur la Tideline",
+    "Hash-based key": "Clé à base de hachage",
+    "Hash-based key vouched for": "Clé à base de hachage approuvée",
+    "The Ed25519 and ML-DSA keys live in AWS KMS hardware and cannot be exported. The hash-based key signs each tide once.": "Les clés Ed25519 et ML-DSA résident dans le matériel AWS KMS et ne peuvent pas être exportées. La clé à base de hachage signe chaque marée une fois.",
+    "Tides with the hash-based signature": "Marées avec la signature à base de hachage",
+    "Newest hash-based signature": "Signature à base de hachage la plus récente",
+    "checked here": "vérifiée ici",
+    "does not check out": "ne correspond pas",
+    "Signed by an unknown key": "Signée par une clé inconnue"
   }
 };

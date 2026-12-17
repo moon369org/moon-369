@@ -3,9 +3,11 @@ import base64, hashlib, json, re, urllib.request
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from cryptography.exceptions import InvalidSignature
-from ._moon import to_moon, format_moonmark
+from ._moon import to_moon, format_moonmark, unix_ns_to_moon_ns, MOON_DAY_NS
+from . import _slh
 
-V1, V2, V3, V4, V5 = "moonmark-receipt/1", "moonmark-receipt/2", "moonmark-receipt/3", "moonmark-receipt/4", "moonmark-receipt/5"
+V1, V2, V3, V4, V5, V6 = "moonmark-receipt/1", "moonmark-receipt/2", "moonmark-receipt/3", "moonmark-receipt/4", "moonmark-receipt/5", "moonmark-receipt/6"
+SLH_ALG = "SLH-DSA-SHA2-256s"
 BATCH_V1 = "moon-batch/1"
 PQ_ALG = "ML-DSA-65"
 PQ_ALG_87 = "ML-DSA-87"
@@ -90,6 +92,8 @@ def verify(receipt, keys=None, content=None, sha256=None, check_beacon=True):
         return {"valid": False, "reason": "not_a_receipt"}
     if r.get("receipt") == V5:
         return _verify_batch(r, keys, content, sha256, check_beacon)
+    if r.get("receipt") == V6:
+        return _verify_v6(r, keys, content, sha256, check_beacon)
     if r.get("receipt") not in (V1, V2, V3, V4):
         return {"valid": False, "reason": "unknown_version"}
     b = r.get("beacon")
@@ -203,4 +207,69 @@ def _verify_batch(r, keys, content, sha256, check_beacon):
     if want is not None and want != r["sha256"]:
         return {"valid": False, "reason": "content_mismatch"}
     out["batch"] = {"root": root, "size": size, "index": index}
+    return out
+
+
+def receipt_leaf(r):
+    """A receipt's leaf in the Tideline: SHA-256 of 0x00 and its signed bytes."""
+    body = {k: v for k, v in r.items() if k != "signature"}
+    return hashlib.sha256(b"\x00" + signed_bytes(body)).hexdigest()
+
+
+def tide_bytes(t):
+    """The bytes Moon signs for a tide."""
+    return "\n".join(["tideline/1", f"lune:{t['lune']}", f"index:{t['lune_index']}", f"size:{t['size']}", f"root:{t['root']}",
+                      f"prev:{t['prev'] if t['prev'] is not None else 'none'}", f"ends:{t['ends_unix_ns']}", f"sealed:{t['sealed_unix_ns']}"]).encode()
+
+
+def _lune_index(unix_ns):
+    return unix_ns_to_moon_ns(unix_ns) // MOON_DAY_NS
+
+
+_INT = re.compile(r"^-?\d+$")
+
+
+def _verify_v6(r, keys, content, sha256, check_beacon):
+    """v6: the base receipt holds, and a hash-only path reaches Moon's SLH-DSA signature on its sealed tide."""
+    t, p, base = r.get("tide"), r.get("tideline"), r.get("base")
+    if not isinstance(r.get("sha256"), str) or not _HEX64.match(r["sha256"]) or not isinstance(r.get("moonmark"), str) \
+            or not isinstance(r.get("unix_ns"), str) or not _INT.match(r["unix_ns"]) or not isinstance(base, dict) or not isinstance(t, dict) or not isinstance(p, dict):
+        return {"valid": False, "reason": "malformed"}
+    if base.get("receipt") == V6:
+        return {"valid": False, "reason": "malformed"}
+    if base.get("sha256") != r["sha256"] or base.get("moonmark") != r["moonmark"] or base.get("unix_ns") != r["unix_ns"]:
+        return {"valid": False, "reason": "moonmark_mismatch"}
+    idx, size, proof, slh = p.get("index"), p.get("size"), p.get("proof"), t.get("slh")
+    if type(idx) is not int or type(size) is not int or not 0 <= idx < size or not isinstance(proof, list) or len(proof) > 64 \
+            or not all(isinstance(x, str) and _HEX64.match(x) for x in proof):
+        return {"valid": False, "reason": "malformed"}
+    if t.get("tideline") != "tideline/1" or not isinstance(t.get("lune"), str) or type(t.get("lune_index")) is not int or t.get("size") != size \
+            or not isinstance(t.get("root"), str) or not _HEX64.match(t["root"]) or not (t.get("prev") is None or (isinstance(t["prev"], str) and _HEX64.match(t["prev"]))) \
+            or not isinstance(t.get("ends_unix_ns"), str) or not _INT.match(t["ends_unix_ns"]) or not isinstance(t.get("sealed_unix_ns"), str) or not _INT.match(t["sealed_unix_ns"]) \
+            or not isinstance(t.get("hash"), str) or not _HEX64.match(t["hash"]) or not isinstance(slh, dict) or slh.get("alg") != SLH_ALG \
+            or not isinstance(slh.get("key_id"), str) or not isinstance(slh.get("signature"), str):
+        return {"valid": False, "reason": "malformed"}
+    keys = keys if keys is not None else fetch_keys()
+    out = verify(base, keys=keys, content=content, sha256=sha256, check_beacon=check_beacon)
+    if not out["valid"]:
+        return out
+    rec = base["sealed"] if base.get("receipt") == V5 else base
+    if t["lune_index"] != _lune_index(int(rec["unix_ns"])) or int(t["ends_unix_ns"]) <= int(rec["unix_ns"]):
+        return {"valid": False, "reason": "not_in_tide"}
+    if not verify_inclusion(receipt_leaf(rec), idx, size, proof, t["root"]):
+        return {"valid": False, "reason": "not_in_tide"}
+    tb = tide_bytes(t)
+    if hashlib.sha256(tb).hexdigest() != t["hash"]:
+        return {"valid": False, "reason": "not_in_tide"}
+    pub = (keys or {}).get(slh["key_id"])
+    if not pub:
+        return {"valid": False, "reason": "unknown_key"}
+    try:
+        ok = _slh.verify(b64url(pub), b64url(slh["signature"]), tb)
+    except Exception:
+        ok = False
+    if not ok:
+        return {"valid": False, "reason": "bad_slh_signature"}
+    out["hash_based"] = True
+    out["tide"] = {"lune": t["lune"], "hash": t["hash"]}
     return out

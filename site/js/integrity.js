@@ -125,6 +125,29 @@
     ], note: n ? '' : 'No witnesses yet. Until there are, keep your own copy: npx moon369 audit --mirror' };
   }
 
+  // Check the newest hash-signed tide's SLH-DSA signature here, with a small self-hosted verifier loaded only now.
+  var slhLib = null;
+  function loadSlh() {
+    if (!slhLib) slhLib = new Promise(function (ok, no) { if (window.MoonSLH) return ok(window.MoonSLH); var s = document.createElement('script'); s.src = '/js/slh.min.js'; s.onload = function () { ok(window.MoonSLH); }; s.onerror = no; document.head.appendChild(s); });
+    return slhLib;
+  }
+  function setSlhRow(text, ok) {
+    if (!R.chain) return;
+    R.chain.rows = R.chain.rows.map(function (r) { return r[0] === 'Newest hash-based signature' ? [r[0], text, ok] : r; });
+    if (ok === false) R.chain.state = 'bad';
+    paint();
+  }
+  function slhCheck(tides, keys) {
+    var t = tides.filter(function (x) { return x.hash_signed; }).pop();
+    if (!t) { setSlhRow(T('Not yet'), undefined); return; }
+    Promise.all([getJ('/v1/tideline/' + t.lune), loadSlh()]).then(function (a) {
+      var full = a[0], lib = a[1], k = full.slh && keys[full.slh.key_id];
+      if (!k || k.alg !== 'SLH-DSA-SHA2-256s') { setSlhRow(T('Signed by an unknown key'), false); return; }
+      var ok = full.hash === t.hash && lib.verify(b64u(full.slh.signature), tideBytes(full), b64u(k.public_key));
+      setSlhRow(ok ? t.lune + ' · ' + T('checked here') : t.lune + ' · ' + T('does not check out'), ok);
+    }).catch(function () { setSlhRow(T('Could not be fetched'), false); });
+  }
+
   function run() {
     R = {}; paint();
     if (!(window.crypto && crypto.subtle)) { ['keys', 'chain'].forEach(function (n) { R[n] = { state: 'bad', rows: [], note: 'This browser cannot check signatures. Try a current Chrome, Edge, Firefox or Safari.' }; }); paint(); return; }
@@ -137,16 +160,25 @@
       var ids = Promise.all(k.keys.map(function (x) { return sha(b64u(x.public_key)).then(function (h) { return h.slice(0, 16) === x.key_id; }); })).then(function (a) { return a.every(Boolean); });
       var endorsed = (k.endorsements || []).filter(function (e) { return e.by && e.by.key_id === FIRST_ED.key_id; });
       var endOk = endorsed.length ? Promise.all(endorsed.map(function (e) { return edVerify(FIRST_ED.public_key, endorseBytes(e), e.by.signature).then(function (ok) { return ok ? e.keys.map(function (x) { return x.key_id; }) : []; }); })).then(function (lists) { return [].concat.apply([], lists); }) : Promise.resolve([]);
-      return Promise.all([ids, endOk]).then(function (a) {
-        var idsOk = a[0], vouched = a[1];
+      // Moon's hash-based key is vouched for by the active Ed25519 key, which the first key vouched for.
+      var slhK = k.keys.find(function (x) { return x.status === 'active' && x.alg === 'SLH-DSA-SHA2-256s'; });
+      var edAct = k.keys.find(function (x) { return x.status === 'active' && x.alg === 'Ed25519'; });
+      var slhE = slhK && edAct ? (k.endorsements || []).find(function (e) { return e.by && e.by.key_id === edAct.key_id && e.keys.some(function (x) { return x.key_id === slhK.key_id && x.public_key === slhK.public_key; }); }) : null;
+      var slhOk = slhE ? edVerify(edAct.public_key, endorseBytes(slhE), slhE.by.signature) : Promise.resolve(false);
+      return Promise.all([ids, endOk, slhOk]).then(function (a) {
+        var idsOk = a[0], vouched = a[1], slhVouched = a[2];
+        var slhKey = act.find(function (x) { return x.alg === 'SLH-DSA-SHA2-256s'; });
+        act = act.filter(function (x) { return x !== slhKey; });
         var activeVouched = act.every(function (x) { return x.key_id === FIRST_ED.key_id || vouched.indexOf(x.key_id) >= 0; });
-        R.keys = { state: idsOk && activeVouched && ed && pq ? 'ok' : 'bad', rows: [
+        R.keys = { state: idsOk && activeVouched && ed && pq && (!slhK || slhVouched) ? 'ok' : 'bad', rows: [
           ['Ed25519 key', ed ? ed.key_id : '–', !!ed, true],
           ['Post-quantum key', pq ? pq.alg + ' · ' + pq.key_id : '–', !!pq, true],
           ['Key IDs match their keys', idsOk ? T('Yes') : T('No'), idsOk],
           ['Vouched for by the first key', activeVouched ? T('Yes, signature checked here') : T('No'), activeVouched],
+          ['Hash-based key', slhK ? 'SLH-DSA · ' + slhK.key_id : T('Not yet'), slhK ? slhVouched : undefined, !!slhK],
+          ['Hash-based key vouched for', !slhK ? '–' : slhVouched ? T('Yes, signature checked here') : T('No'), slhK ? slhVouched : undefined],
           ['Retired keys still published', String(k.keys.filter(function (x) { return x.status === 'retired'; }).length), true]
-        ], note: 'The active keys live in AWS KMS hardware and cannot be exported.' };
+        ], note: 'The Ed25519 and ML-DSA keys live in AWS KMS hardware and cannot be exported. The hash-based key signs each tide once.' };
         paint();
         return k;
       });
@@ -187,9 +219,12 @@
             ['Every hash recomputed', F.hash ? T('No') : T('Yes'), !F.hash],
             ['Every tide links to the one before', F.link ? T('No') : T('Yes'), !F.link],
             ['Every Moon signature checked', F.sig ? T('No') : T('Yes'), !F.sig],
+            ['Tides with the hash-based signature', tides.filter(function (t) { return t.hash_signed; }).length + '\u00a0/\u00a0' + tides.length],
+            ['Newest hash-based signature', '–', undefined],
             ['Newest tide', last ? last.lune + ' · ' + short(last.hash) : '–', true, true]
           ], note: bad.length ? bad.slice(0, 3).join(' · ') : 'Recomputing every Merkle root and the post-quantum signatures takes the full audit: npx moon369 audit' };
           paint();
+          slhCheck(tides, keys);
           lastTides = !bad.length && complete ? tides : null;
           if (WK.state === 'on') observe();
           return tides;
